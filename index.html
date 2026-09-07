@@ -3046,14 +3046,15 @@ function editWatch(id){
     'f-buy-name':w.buy_name,'f-buy-phone':w.buy_phone,'f-buy-email':w.buy_email,'f-buy-location':w.buy_location,
     'f-sell-name':(w.stage_index>=5?w.sell_name:null),'f-sell-phone':(w.stage_index>=5?w.sell_phone:null),'f-sell-email':(w.stage_index>=5?w.sell_email:null),'f-sell-location':(w.stage_index>=5?w.sell_location:null),
     // Sell tab fields — populate from DB when editing an already-sold/agreed watch
-    'f-sold-price':(w.stage_index>=5?w.sold_price:null),
-    'f-sale-date':(w.stage_index>=5?w.sale_date:null),
-    'f-platform-fee':(w.stage_index>=5?w.platform_fee:null),
-    'f-payment-fee':(w.stage_index>=5?w.payment_fee:null),
-    'f-shipping-out':(w.stage_index>=5?w.shipping_out:null),
-    'f-sell-name-sell':(w.stage_index>=5?w.sell_name:null),
-    'f-sell-phone-sell':(w.stage_index>=5?w.sell_phone:null),
-    'f-sell-email-sell':(w.stage_index>=5?w.sell_email:null),
+    // Sell tab — show values whenever they exist regardless of stage
+    'f-sold-price':w.sold_price||null,
+    'f-sale-date':w.sale_date||null,
+    'f-platform-fee':w.platform_fee||null,
+    'f-payment-fee':w.payment_fee||null,
+    'f-shipping-out':w.shipping_out||null,
+    'f-sell-name-sell':w.sell_name||null,
+    'f-sell-phone-sell':w.sell_phone||null,
+    'f-sell-email-sell':w.sell_email||null,
   };
   const selects={'f-platform':w.platform,'f-condition':w.condition,'f-box-papers':w.box_papers,'f-case-material':w.case_material,'f-movement':w.movement,'f-bracelet-type':w.bracelet_type,'f-contact-link':w.contact_id||''};
   Object.entries(fields).forEach(([id,val])=>{const el=document.getElementById(id);if(el)el.value=val||'';});
