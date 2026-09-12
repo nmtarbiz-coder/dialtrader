@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+(w.hide_from_site?'<span style="display:inline-block;font-size:0.48rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:#fff;background:#555;padding:0.1rem 0.4rem;margin-top:0.3rem;margin-right:0.3rem;">NOT LISTED</span>':'')+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1558,16 +1558,19 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
               <div class="platform-check" data-val="eBay" onclick="togglePlatform(this)">eBay</div>
               <div class="platform-check" data-val="Chrono24" onclick="togglePlatform(this)">Chrono24</div>
               <div class="platform-check" data-val="Reddit" onclick="togglePlatform(this)">Reddit</div>
-              <div class="platform-check" data-val="Instagram Post" onclick="togglePlatform(this)">Instagram Post</div>
-              <div class="platform-check" data-val="Facebook Post" onclick="togglePlatform(this)">Facebook Post</div>
-              <div class="platform-check" data-val="Facebook Marketplace" onclick="togglePlatform(this)">Facebook Marketplace</div>
+              <div class="platform-check" data-val="Bezel" onclick="togglePlatform(this)">Bezel</div>
+              <div class="platform-check" data-val="Insta Post" onclick="togglePlatform(this)">Insta Post</div>
+              <div class="platform-check" data-val="FB Post" onclick="togglePlatform(this)">FB Post</div>
+              <div class="platform-check" data-val="FB Marketplace" onclick="togglePlatform(this)">FB Marketplace</div>
               <div class="platform-check" data-val="WatchUSeek" onclick="togglePlatform(this)">WatchUSeek</div>
+              <div class="platform-check" data-val="Rolex Forum" onclick="togglePlatform(this)">Rolex Forum</div>
               <div class="platform-check" data-val="TWAT" onclick="togglePlatform(this)">TWAT</div>
-              <div class="platform-check" data-val="FB — Watch Trading Academy B/S/T" onclick="togglePlatform(this)">FB — Watch Trading Academy</div>
-              <div class="platform-check" data-val="FB — Buy My Watch" onclick="togglePlatform(this)">FB — Buy My Watch</div>
-              <div class="platform-check" data-val="FB — Bay Watch Club" onclick="togglePlatform(this)">FB — Bay Watch Club</div>
-              <div class="platform-check" data-val="FB — Audemars Piguet" onclick="togglePlatform(this)">FB — Audemars Piguet</div>
-              <div class="platform-check" data-val="FB — Vintage &amp; Pre-Owned Rolex" onclick="togglePlatform(this)">FB — Vintage &amp; Pre-Owned Rolex</div>
+              <div class="platform-check" data-val="FB — WTA/BST" onclick="togglePlatform(this)">FB — WTA/BST</div>
+              <div class="platform-check" data-val="FB — Bay Watch" onclick="togglePlatform(this)">FB — Bay Watch</div>
+              <div class="platform-check" data-val="FB — Watch Trader" onclick="togglePlatform(this)">FB — Watch Trader</div>
+              <div class="platform-check" data-val="FB — Tuscany" onclick="togglePlatform(this)">FB — Tuscany</div>
+              <div class="platform-check" data-val="FB — 1.5k Beyond" onclick="togglePlatform(this)">FB — 1.5k Beyond</div>
+              <div class="platform-check" data-val="FB — The Watch Exchange" onclick="togglePlatform(this)">FB — The Watch Exchange</div>
               <div class="platform-check" data-val="FB Moda" onclick="togglePlatform(this)">FB Moda</div>
               <div class="platform-check" data-val="FB Moda 10k" onclick="togglePlatform(this)">FB Moda 10k</div>
               <div class="platform-check" data-val="Local Sale" onclick="togglePlatform(this)">Local Sale</div>
@@ -1580,6 +1583,14 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
             <div class="stage-selector" id="f-stage-selector"></div>
           </div>
           <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="f-notes" placeholder="Additional notes..."></textarea></div>
+          <!-- HIDE FROM WEBSITE -->
+          <div class="form-group full" style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem">
+            <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);font-weight:600">
+              <input type="checkbox" id="f-hide-from-site" style="width:16px;height:16px;accent-color:var(--red)">
+              <span>&#128274; Hide from tollivertime.com &nbsp;<span style="font-weight:400;color:var(--text3);text-transform:none;letter-spacing:0">(default: listed on site)</span></span>
+            </label>
+          </div>
+          <!-- END HIDE FROM WEBSITE -->
           <!-- CONSIGNMENT SECTION -->
           <div class="form-group full" id="consign-toggle-wrap" style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem">
             <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);font-weight:600">
@@ -1688,16 +1699,19 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
               <div class="platform-check" data-val="eBay" onclick="togglePlatform(this)">eBay</div>
               <div class="platform-check" data-val="Chrono24" onclick="togglePlatform(this)">Chrono24</div>
               <div class="platform-check" data-val="Reddit" onclick="togglePlatform(this)">Reddit</div>
-              <div class="platform-check" data-val="Instagram Post" onclick="togglePlatform(this)">Instagram Post</div>
-              <div class="platform-check" data-val="Facebook Post" onclick="togglePlatform(this)">Facebook Post</div>
-              <div class="platform-check" data-val="Facebook Marketplace" onclick="togglePlatform(this)">Facebook Marketplace</div>
+              <div class="platform-check" data-val="Bezel" onclick="togglePlatform(this)">Bezel</div>
+              <div class="platform-check" data-val="Insta Post" onclick="togglePlatform(this)">Insta Post</div>
+              <div class="platform-check" data-val="FB Post" onclick="togglePlatform(this)">FB Post</div>
+              <div class="platform-check" data-val="FB Marketplace" onclick="togglePlatform(this)">FB Marketplace</div>
               <div class="platform-check" data-val="WatchUSeek" onclick="togglePlatform(this)">WatchUSeek</div>
+              <div class="platform-check" data-val="Rolex Forum" onclick="togglePlatform(this)">Rolex Forum</div>
               <div class="platform-check" data-val="TWAT" onclick="togglePlatform(this)">TWAT</div>
-              <div class="platform-check" data-val="FB — Watch Trading Academy B/S/T" onclick="togglePlatform(this)">FB — Watch Trading Academy</div>
-              <div class="platform-check" data-val="FB — Buy My Watch" onclick="togglePlatform(this)">FB — Buy My Watch</div>
-              <div class="platform-check" data-val="FB — Bay Watch Club" onclick="togglePlatform(this)">FB — Bay Watch Club</div>
-              <div class="platform-check" data-val="FB — Audemars Piguet" onclick="togglePlatform(this)">FB — Audemars Piguet</div>
-              <div class="platform-check" data-val="FB — Vintage &amp; Pre-Owned Rolex" onclick="togglePlatform(this)">FB — Vintage &amp; Pre-Owned Rolex</div>
+              <div class="platform-check" data-val="FB — WTA/BST" onclick="togglePlatform(this)">FB — WTA/BST</div>
+              <div class="platform-check" data-val="FB — Bay Watch" onclick="togglePlatform(this)">FB — Bay Watch</div>
+              <div class="platform-check" data-val="FB — Watch Trader" onclick="togglePlatform(this)">FB — Watch Trader</div>
+              <div class="platform-check" data-val="FB — Tuscany" onclick="togglePlatform(this)">FB — Tuscany</div>
+              <div class="platform-check" data-val="FB — 1.5k Beyond" onclick="togglePlatform(this)">FB — 1.5k Beyond</div>
+              <div class="platform-check" data-val="FB — The Watch Exchange" onclick="togglePlatform(this)">FB — The Watch Exchange</div>
               <div class="platform-check" data-val="FB Moda" onclick="togglePlatform(this)">FB Moda</div>
               <div class="platform-check" data-val="FB Moda 10k" onclick="togglePlatform(this)">FB Moda 10k</div>
               <div class="platform-check" data-val="Local Sale" onclick="togglePlatform(this)">Local Sale</div>
@@ -3068,6 +3082,9 @@ function editWatch(id){
   document.getElementById('modal').classList.add('open');
 
   loadNotesForWatch(id);
+  // Populate hide-from-site checkbox
+  var hfs = document.getElementById('f-hide-from-site');
+  if(hfs) hfs.checked = !!w.hide_from_site;
   fillConsignFields(w);
   initAdDrafts(w);
 }
@@ -3079,6 +3096,7 @@ function clearWatchForm(){
   document.getElementById('sell-pnl').textContent='Enter sold price above to see projected profit.';
   document.getElementById('sell-pnl').style.color='var(--text2)';
   // Reset consignment fields
+  var hfs2=document.getElementById('f-hide-from-site');if(hfs2)hfs2.checked=false;
   var cb=document.getElementById('f-is-consignment');if(cb){cb.checked=false;}
   toggleConsignFields(false);
   ['f-consign-owner','f-consign-phone','f-consign-pct','f-consign-fee','f-consign-agreed'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
@@ -3163,6 +3181,7 @@ function getFormData(){
     buyEmail:g('f-buy-email').value.trim(),buyLocation:g('f-buy-location').value.trim(),
     sellName:g('f-sell-name').value.trim(),sellPhone:g('f-sell-phone').value.trim(),
     sellEmail:g('f-sell-email').value.trim(),sellLocation:g('f-sell-location').value.trim(),
+    hideFromSite:  !!(g('f-hide-from-site')&&g('f-hide-from-site').checked),
     isConsignment: !!(g('f-is-consignment')&&g('f-is-consignment').checked),
     consignOwner:  (g('f-consign-owner')||{value:''}).value.trim(),
     consignPhone:  (g('f-consign-phone')||{value:''}).value.trim(),
@@ -3201,6 +3220,7 @@ function localToDb(d){
     ...(d.soldPrice ? {sold_price:d.soldPrice,sale_date:d.saleDate||null,
       platform_fee:d.platformFee||0,payment_fee:d.paymentFee||0,shipping_out:d.shippingOut||0} : {}),
     ...(d.sellNameSell ? {sell_name:d.sellNameSell,sell_phone:d.sellPhoneSell||null,sell_email:d.sellEmailSell||null} : {}),
+    hide_from_site:  d.hideFromSite||false,
     is_consignment:  d.isConsignment||false,
     consign_owner:   d.consignOwner||null,
     consign_phone:   d.consignPhone||null,
@@ -3898,7 +3918,18 @@ function renderProfitAnalysis(){
   const avgDays    = (()=>{
     const valid = watches.filter(w=>w.purchase_date&&w.sale_date);
     if(!valid.length) return null;
-    return valid.reduce((s,w)=>s+Math.round((new Date(w.sale_date)-new Date(w.purchase_date))/86400000),0)/valid.length;
+    const total = valid.reduce((s,w)=>{
+      const pd = new Date(w.purchase_date);
+      const sd = new Date(w.sale_date);
+      const diff = (sd - pd) / 86400000;
+      // Only count positive, reasonable values (0-1825 days = 5 years max)
+      return (diff > 0 && diff < 1825) ? s + diff : s;
+    }, 0);
+    const counted = valid.filter(w=>{
+      const diff = (new Date(w.sale_date) - new Date(w.purchase_date)) / 86400000;
+      return diff > 0 && diff < 1825;
+    }).length;
+    return counted > 0 ? Math.round(total / counted) : null;
   })();
   const bestWatch  = watches.length ? watches.reduce((b,w)=>soldNetProfit(w)>soldNetProfit(b)?w:b, watches[0]) : null;
 
