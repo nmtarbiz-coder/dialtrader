@@ -669,6 +669,7 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);ove
     <div class="nav-item" onclick="showPage('locker')"><span class="nav-icon">&#128247;</span>Photo Locker</div>
     <div class="nav-item" onclick="showPage('wishlist')"><span class="nav-icon">⭐</span>Want List</div>
     <div class="nav-item" onclick="showPage('consignment')"><span class="nav-icon">🤝</span>Consignment</div>
+    <div class="nav-item" onclick="showPage('partner')"><span class="nav-icon">🧾</span>Partner Statement</div>
     <div class="nav-item" onclick="showPage('tasks')"><span class="nav-icon">✅</span>Tasks<span class="nav-badge" id="nav-task-count" style="display:none">0</span></div>
     <div class="nav-divider"></div>
     <div class="nav-item" onclick="showPage('storefront')"><span class="nav-icon">🌐</span>My Storefront</div>
@@ -1188,6 +1189,35 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
           <div class="empty-state" id="cons-empty" style="display:none"><h3>No consignments yet</h3><p>Click <strong>+ Add Consignment</strong> to start tracking.</p></div>
         </div>
 
+    <!-- PARTNER STATEMENT PAGE -->
+    <div class="page" id="page-partner" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">Partner <span>Statement</span></div><div class="page-subtitle">What you owe on partner-split watches, what you've earned, and what's still in stock</div></div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <select class="form-input" id="p-filter" onchange="renderPartner()" style="width:auto"><option value="all">All partners</option></select>
+          <button class="btn-gold" onclick="buildPartnerEmail()">&#9993; Email — all unpaid</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:1.5rem">
+        <div style="background:var(--surface);padding:1.1rem;text-align:center"><div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2);margin-bottom:0.3rem">Owed to Partner</div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--gold2)" id="p-kpi-owed">—</div></div>
+        <div style="background:var(--surface);padding:1.1rem;text-align:center"><div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2);margin-bottom:0.3rem">Paid to Partner</div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text)" id="p-kpi-paid">—</div></div>
+        <div style="background:var(--surface);padding:1.1rem;text-align:center"><div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2);margin-bottom:0.3rem">Your Earnings</div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--green)" id="p-kpi-yours">—</div></div>
+        <div style="background:var(--surface);padding:1.1rem;text-align:center"><div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2);margin-bottom:0.3rem">His Money In Stock</div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text)" id="p-kpi-stock">—</div></div>
+      </div>
+      <div id="p-email-box" style="display:none;margin-bottom:1.5rem">
+        <textarea id="p-email-text" class="form-input" style="width:100%;min-height:260px;font-family:monospace;font-size:0.78rem;line-height:1.5"></textarea>
+        <div style="margin-top:0.5rem;display:flex;gap:0.5rem"><button class="btn-gold" onclick="copyPartnerEmail()">Copy</button><button class="btn-outline btn-sm" onclick="document.getElementById('p-email-box').style.display='none'">Close</button></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="sold-table">
+          <thead><tr><th>Watch</th><th>Sold</th><th>Sold For</th><th>Fees &amp; Ship</th><th>His Base</th><th>Profit</th><th>Your Share</th><th>Owed</th><th>Status</th><th></th></tr></thead>
+          <tbody id="p-body"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="p-empty" style="display:none"><h3>No partner sales yet</h3><p>Set a watch's <strong>Deal Type</strong> to <strong>Partner Split</strong> on the Basics tab.</p></div>
+      <div style="font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2);margin:2rem 0 0.75rem">Partner watches still in inventory</div>
+      <div id="p-stock"></div>
+    </div>
     <!-- MY STOREFRONT PAGE -->
     <div class="page" id="page-storefront" style="display:none">
       <div class="page-header">
@@ -1486,6 +1516,7 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
   </div>
   <div class="more-item" onclick="closeMore();showPage('sold')"><span class="more-icon">✅</span>Sold History</div>
   <div class="more-item" onclick="closeMore();showPage('profit-analysis')"><span class="more-icon">📈</span>Profit Analysis</div>
+  <div class="more-item" onclick="closeMore();showPage('partner')"><span class="more-icon">🧾</span>Partner Statement</div>
   <div class="more-item" onclick="closeMore();showPage('calendar')"><span class="more-icon">📅</span>Calendar</div>
   <div class="more-item" onclick="closeMore();showPage('tasks')"><span class="more-icon">✅</span>Tasks</div>
   <div class="more-item" onclick="closeMore();showPage('tax')"><span class="more-icon">📋</span>Tax Report</div>
@@ -1591,8 +1622,17 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
             </label>
           </div>
           <!-- END HIDE FROM WEBSITE -->
+          <!-- DEAL TYPE -->
+          <div class="form-group full" style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem">
+            <label class="form-label">Deal Type</label>
+            <select class="form-input" id="f-deal-type" onchange="setDealType(this.value)">
+              <option value="owned">Owned — my own watch</option>
+              <option value="consignment">Consignment — owner gets sale minus my cut</option>
+              <option value="partner">Partner Split — partner's base back first, then split profit</option>
+            </select>
+          </div>
           <!-- CONSIGNMENT SECTION -->
-          <div class="form-group full" id="consign-toggle-wrap" style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem">
+          <div class="form-group full" id="consign-toggle-wrap" style="display:none;border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem">
             <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);font-weight:600">
               <input type="checkbox" id="f-is-consignment" onchange="toggleConsignFields(this.checked)" style="width:16px;height:16px;accent-color:var(--gold)">
               This is a Consignment Watch
@@ -1614,6 +1654,20 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
             </div>
           </div>
           <!-- END CONSIGNMENT SECTION -->
+          <!-- PARTNER SPLIT SECTION -->
+          <div id="partner-fields" style="display:none;grid-column:1/-1">
+            <div style="background:rgba(60,140,120,0.08);border:1px solid rgba(60,140,120,0.35);padding:1rem 1.25rem;margin-bottom:1rem">
+              <div style="font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;color:#4fb39a;font-weight:700;margin-bottom:0.75rem">&#129309; Partner Split Details</div>
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Partner Name *</label><input class="form-input" id="f-partner-name" placeholder="e.g. James"></div>
+                <div class="form-group"><label class="form-label">Partner's Base Cost ($) *</label><input class="form-input" id="f-partner-base" type="number" min="0" step="0.01" placeholder="What he paid" oninput="updateSellPnL()"></div>
+                <div class="form-group"><label class="form-label">Your Share of Profit (%)</label><input class="form-input" id="f-partner-split" type="number" min="0" max="100" step="0.5" placeholder="50" oninput="updateSellPnL()"></div>
+                <div class="form-group"><label class="form-label">Other Shared Costs ($)</label><input class="form-input" id="f-partner-extra" type="number" min="0" step="0.01" placeholder="0.00 (service, his shipping in...)" oninput="updateSellPnL()"></div>
+              </div>
+              <div style="font-size:0.7rem;color:var(--text2);line-height:1.6;margin-top:0.5rem">Platform fees, payment fees, shipping out and shared costs come out of the profit before the split. His base comes back first. If it sells below his base, he absorbs the loss. Enter the sale on the <strong>Sell</strong> tab to see the live breakdown.</div>
+            </div>
+          </div>
+          <!-- END PARTNER SPLIT SECTION -->
         </div>
       </div>
       <div class="modal-tab-panel" id="tab-details">
@@ -2333,6 +2387,7 @@ function showPage(name){
   if(name==='collection')renderCollection();
   if(name==='wishlist')renderWishlist();
   if(name==='consignment')renderConsignment();
+  if(name==='partner')renderPartner();
   if(name==='inventory')renderInventory();
   if(name==='sold')renderSold();
   if(name==='contacts')renderContacts();
@@ -2350,11 +2405,25 @@ function fmt(n,d=0){if(n==null||isNaN(n))return'—';return new Intl.NumberForma
 function fmtPct(n){if(n==null||isNaN(n)||!isFinite(n))return'—';return(n>=0?'+':'')+n.toFixed(1)+'%';}
 function daysHeld(start,end){if(!start)return null;return Math.floor((new Date(end||Date.now())-new Date(start))/86400000);}
 function costBasis(w){return(+w.purchase_price||0)+(+w.tax||0)+(+w.shipping_in||0)+(+w.other_fees||0);}
+function partnerCalc(s){
+  // Partner Split: his base comes back first; everything after fees/shipping/shared costs is split.
+  // Below base => partner absorbs the loss (you never lose money on the split itself).
+  var sold=+s.sold_price||0;
+  var fees=(+s.platform_fee||0)+(+s.payment_fee||0)+(+s.shipping_out||0)+(+s.partner_extra||0);
+  var base=+s.partner_base||0;
+  var pct=(s.partner_split==null||s.partner_split==='')?50:+s.partner_split;
+  var net=sold-fees, pool=net-base;
+  var your=pool>0?pool*pct/100:0;
+  var owed=pool>0?base+pool*(100-pct)/100:net;
+  return {sold:sold,fees:fees,net:net,base:base,pct:pct,pool:pool,your:your,owed:owed};
+}
 function soldCostBasis(s){
+  if(s.is_partner) return 0; // partner watch: his cost is not your cost
   if(s.is_consignment) return 0; // consignment: no purchase cost — profit calculated separately
   return(+s.purchase_price||0)+(+s.tax||0)+(+s.shipping_in||0)+(+s.other_fees||0);
 }
 function soldNetProfit(s){
+  if(s.is_partner) return partnerCalc(s).your;
   if(s.is_consignment){
     // Profit = your flat fee + your % cut, minus fees you paid out of pocket
     var yourCut = ((+s.sold_price||0) * ((+s.consign_pct||0)/100)) + (+s.consign_fee||0);
@@ -2412,7 +2481,7 @@ function renderInventory(){
     const saleBanner=inPostSale?`<div style="display:inline-block;font-size:0.48rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:#000;background:var(--gold);padding:0.1rem 0.4rem;margin-top:0.3rem;margin-right:0.3rem;">SALE IN PROGRESS</div>`:'';
     const stageBadge=si!=null?`<div style="margin-top:0.4rem">${saleBanner}<span class="stage-badge stage-${si}"><span class="stage-dot"></span>${STAGES[si]}</span></div>`:'';
     return`<div class="inv-row" onclick="editWatch('${w.id}')">
-      <div><div class="inv-row-brand">${w.brand||''}${w.year?' · '+w.year:''}</div><div class="inv-row-model">${w.model||''}</div><div class="inv-row-sub">${sub||'—'}</div>${w.is_consignment?'<span style="display:inline-block;font-size:0.48rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:#fff;background:#8B5E3C;padding:0.1rem 0.4rem;margin-top:0.3rem;margin-right:0.3rem;">CONSIGNMENT</span>':''}${stageBadge}</div>
+      <div><div class="inv-row-brand">${w.brand||''}${w.year?' · '+w.year:''}</div><div class="inv-row-model">${w.model||''}</div><div class="inv-row-sub">${sub||'—'}</div>${w.is_consignment?'<span style="display:inline-block;font-size:0.48rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:#fff;background:#8B5E3C;padding:0.1rem 0.4rem;margin-top:0.3rem;margin-right:0.3rem;">CONSIGNMENT</span>':''}${w.is_partner?'<span style="display:inline-block;font-size:0.48rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:#fff;background:#2f8f7a;padding:0.1rem 0.4rem;margin-top:0.3rem;margin-right:0.3rem;">PARTNER'+(w.partner_name?' · '+String(w.partner_name).replace(/[<>&]/g,''):'')+'</span>':''}${stageBadge}</div>
       <div class="inv-row-val gold">${fmt(b)}</div>
       <div class="inv-row-val muted">${w.msrp?fmt(w.msrp):'—'}</div>
       <div class="inv-row-val">${w.listed_price?fmt(w.listed_price):'—'}</div>
@@ -2451,7 +2520,7 @@ function renderSold(){
     const p=soldNetProfit(s),r=soldROI(s),d=daysHeld(s.purchase_date,s.sale_date);
     const ppd=d&&d>0?p/d:null,hp=s.photo_urls&&s.photo_urls.length>0;
     return`<tr onclick="openSoldPhotoModal('${s.id}')" title="Click to add/edit photos">
-      <td><div style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:0.2rem">${s.brand||''}</div><div style="font-size:0.76rem">${s.model||''}</div></td>
+      <td><div style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:0.2rem">${s.brand||''}</div><div style="font-size:0.76rem">${s.model||''}</div>${s.is_partner?'<div style="font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;color:#4fb39a;margin-top:0.2rem">Partner split · owed '+fmt(partnerCalc(s).owed,2)+'</div>':''}</td>
       <td style="color:var(--text2);font-size:0.7rem">${[s.ref,s.serial?'SN:'+s.serial:''].filter(Boolean).join(' · ')||'—'}</td>
       <td>${fmt(soldCostBasis(s))}</td><td>${fmt(s.sold_price)}</td>
       <td style="font-size:0.68rem;color:var(--text2)">${Array.isArray(s.platform)?s.platform.join(', '):(s.platform||'—')}</td>
@@ -3086,6 +3155,7 @@ function editWatch(id){
   var hfs = document.getElementById('f-hide-from-site');
   if(hfs) hfs.checked = !!w.hide_from_site;
   fillConsignFields(w);
+  fillPartnerFields(w);
   initAdDrafts(w);
 }
 function clearWatchForm(){
@@ -3101,6 +3171,7 @@ function clearWatchForm(){
   toggleConsignFields(false);
   ['f-consign-owner','f-consign-phone','f-consign-pct','f-consign-fee','f-consign-agreed'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   var prev=document.getElementById('consign-payout-preview');if(prev)prev.textContent='Enter price + % to see split';
+  resetPartnerFields();
 }
 function closeModal(){document.getElementById('modal').classList.remove('open');}
 function closeModalOverlay(e){if(e.target===document.getElementById('modal'))closeModal();}
@@ -3111,8 +3182,24 @@ function updateSellPnL(){
   const pf=parseFloat(document.getElementById('f-platform-fee').value)||0;
   const payf=parseFloat(document.getElementById('f-payment-fee').value)||0;
   const ship=parseFloat(document.getElementById('f-shipping-out').value)||0;
-  const profit=sp-pf-payf-ship-b,roi=b?profit/b*100:0;
   const el=document.getElementById('sell-pnl');
+  if(dealTypeVal()==='partner'){
+    const pv=partnerFormVals();
+    const c=partnerCalc({sold_price:sp,platform_fee:pf,payment_fee:payf,shipping_out:ship,partner_base:pv.partner_base,partner_split:pv.partner_split,partner_extra:pv.partner_extra});
+    const nm=pv.partner_name||'Partner';
+    const row=(a,b2,st)=>'<div style="display:flex;justify-content:space-between;gap:1rem;'+(st||'')+'"><span>'+a+'</span><span>'+b2+'</span></div>';
+    el.innerHTML='<div style="font-size:0.78rem;line-height:1.8;max-width:420px">'+
+      row('Sold for',fmt(c.sold,2))+
+      row('− Fees, shipping &amp; shared costs','−'+fmt(c.fees,2))+
+      row('= Net received',fmt(c.net,2),'border-top:1px solid var(--border);padding-top:0.2rem')+
+      row('− '+nm+"'s base",'−'+fmt(c.base,2))+
+      row('= Profit to split',(c.pool<0?'<span style="color:var(--red)">'+fmt(c.pool,2)+' (loss — '+nm+' absorbs)</span>':fmt(c.pool,2)),'border-top:1px solid var(--border);padding-top:0.2rem')+
+      row('<strong style="color:var(--green)">Your share ('+c.pct+'%)</strong>','<strong style="color:var(--green)">'+fmt(c.your,2)+'</strong>','margin-top:0.3rem')+
+      row('<strong style="color:var(--gold)">'+nm+' is owed</strong>','<strong style="color:var(--gold)">'+fmt(c.owed,2)+'</strong>')+
+      '</div>';
+    return;
+  }
+  const profit=sp-pf-payf-ship-b,roi=b?profit/b*100:0;
   el.innerHTML=`<span style="color:${profit>=0?'var(--green)':'var(--red)'}">Profit: ${fmt(profit)} (${fmtPct(roi)})</span> <span style="color:var(--text2);font-size:0.72rem">· Cost basis: ${fmt(b)}</span>`;
 }
 
@@ -3159,6 +3246,7 @@ function setPlatforms(groupId,values){
 function clearPlatforms(groupId){document.querySelectorAll(`#${groupId} .platform-check`).forEach(el=>el.classList.remove('selected'));}
 
 function getFormData(){
+  try{var _pn=(document.getElementById('f-partner-name')||{}).value;if(_pn&&dealTypeVal()==='partner')localStorage.setItem('dt_last_partner',_pn.trim());}catch(e){}
   const g=id=>document.getElementById(id);
   return{
     brand:g('f-brand').value.trim(),model:g('f-model').value.trim(),
@@ -3183,6 +3271,11 @@ function getFormData(){
     sellEmail:g('f-sell-email').value.trim(),sellLocation:g('f-sell-location').value.trim(),
     hideFromSite:  !!(g('f-hide-from-site')&&g('f-hide-from-site').checked),
     isConsignment: !!(g('f-is-consignment')&&g('f-is-consignment').checked),
+    isPartner:     dealTypeVal()==='partner',
+    partnerName:   (g('f-partner-name')||{value:''}).value.trim(),
+    partnerBase:   parseFloat((g('f-partner-base')||{value:'0'}).value)||0,
+    partnerSplit:  (function(){var x=parseFloat((g('f-partner-split')||{value:''}).value);return isNaN(x)?50:x;})(),
+    partnerExtra:  parseFloat((g('f-partner-extra')||{value:'0'}).value)||0,
     consignOwner:  (g('f-consign-owner')||{value:''}).value.trim(),
     consignPhone:  (g('f-consign-phone')||{value:''}).value.trim(),
     consignPct:    parseFloat((g('f-consign-pct')||{value:'0'}).value)||0,
@@ -3221,7 +3314,12 @@ function localToDb(d){
       platform_fee:d.platformFee||0,payment_fee:d.paymentFee||0,shipping_out:d.shippingOut||0} : {}),
     ...(d.sellNameSell ? {sell_name:d.sellNameSell,sell_phone:d.sellPhoneSell||null,sell_email:d.sellEmailSell||null} : {}),
     hide_from_site:  d.hideFromSite||false,
-    is_consignment:  d.isConsignment||false,
+    is_partner:      d.isPartner||false,
+    partner_name:    d.isPartner?(d.partnerName||null):null,
+    partner_base:    d.isPartner?(d.partnerBase||null):null,
+    partner_split:   d.isPartner?d.partnerSplit:null,
+    partner_extra:   d.isPartner?(d.partnerExtra||0):0,
+    is_consignment:  d.isPartner?false:(d.isConsignment||false),
     consign_owner:   d.consignOwner||null,
     consign_phone:   d.consignPhone||null,
     consign_pct:     d.consignPct||null,
@@ -3364,6 +3462,11 @@ async function completeSale(watchId){
     buy_name:row.buy_name,buy_phone:row.buy_phone,buy_email:row.buy_email,buy_location:row.buy_location,
     sell_name:row.sell_name,sell_phone:row.sell_phone,sell_email:row.sell_email,sell_location:row.sell_location||'',
     photo_urls:row.photo_urls||[],
+    is_partner:      row.is_partner||false,
+    partner_name:    row.partner_name||null,
+    partner_base:    row.partner_base||null,
+    partner_split:   row.partner_split==null?null:row.partner_split,
+    partner_extra:   row.partner_extra||0,
     is_consignment:  row.is_consignment||false,
     consign_owner:   row.consign_owner||null,
     consign_phone:   row.consign_phone||null,
@@ -3379,7 +3482,10 @@ async function completeSale(watchId){
   soldWatches.unshift(ins.data);
   inventory=inventory.filter(w=>w.id!==watchId);
   var profitMsg;
-  if(row.is_consignment){
+  if(row.is_partner){
+    var pc=partnerCalc(row);
+    profitMsg=row.brand+' '+row.model+' sold! Your share: '+fmt(pc.your,2)+' · '+(row.partner_name||'Partner')+' owed: '+fmt(pc.owed,2);
+  } else if(row.is_consignment){
     var yourCut=((row.sold_price||0)*(row.consign_pct||0)/100)+(row.consign_fee||0);
     var ownerGets=(row.sold_price||0)-yourCut;
     profitMsg=row.brand+' '+row.model+' sold! Your cut: '+fmt(yourCut)+' · Owner gets: '+fmt(ownerGets);
@@ -3753,6 +3859,10 @@ async function unsellWatch(id){
     sell_name:null,sell_phone:null,sell_email:null,sell_location:null,
     contact_id:s.contact_id||null,
     photo_urls:s.photo_urls||[],
+    is_consignment:s.is_consignment||false,consign_owner:s.consign_owner||null,consign_phone:s.consign_phone||null,
+    consign_pct:s.consign_pct||null,consign_fee:s.consign_fee||null,consign_agreed:s.consign_agreed||null,
+    is_partner:s.is_partner||false,partner_name:s.partner_name||null,partner_base:s.partner_base||null,
+    partner_split:s.partner_split==null?null:s.partner_split,partner_extra:s.partner_extra||0,
   };
   const[ins,del]=await Promise.all([
     db.from('inventory').insert(invRow).select().single(),
@@ -3763,6 +3873,107 @@ async function unsellWatch(id){
   soldWatches=soldWatches.filter(w=>w.id!==id);
   refreshAll();showToast(`${s.brand} ${s.model} moved back to inventory.`);
 }
+
+
+// ── PARTNER STATEMENT ─────────────────────────────
+function pEsc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function pName(x){return x.partner_name||'Partner';}
+function pDate(d){if(!d)return '';var p=String(d).split('-');return p.length===3?(+p[1])+'/'+(+p[2])+'/'+p[0].slice(2):d;}
+function renderPartner(){
+  var sel=document.getElementById('p-filter');if(!sel)return;
+  var all=soldWatches.filter(function(s){return s.is_partner;});
+  var stockAll=inventory.filter(function(w){return w.is_partner;});
+  var names=[];all.concat(stockAll).forEach(function(x){if(names.indexOf(pName(x))<0)names.push(pName(x));});
+  var cur=sel.value||'all';
+  sel.innerHTML='<option value="all">All partners</option>'+names.map(function(n){return '<option value="'+pEsc(n)+'">'+pEsc(n)+'</option>';}).join('');
+  sel.value=names.indexOf(cur)>=0?cur:'all';
+  var who=sel.value;
+  var f=function(x){return who==='all'||pName(x)===who;};
+  var sold=all.filter(f).sort(function(a,b){return new Date(b.sale_date||0)-new Date(a.sale_date||0);});
+  var stock=stockAll.filter(f);
+  var owed=0,paid=0,yours=0;
+  sold.forEach(function(s){var c=partnerCalc(s);yours+=c.your;if(s.partner_paid_date)paid+=c.owed;else owed+=c.owed;});
+  var cap=stock.reduce(function(a,w){return a+(+w.partner_base||0);},0);
+  document.getElementById('p-kpi-owed').textContent=fmt(owed,2);
+  document.getElementById('p-kpi-paid').textContent=fmt(paid,2);
+  document.getElementById('p-kpi-yours').textContent=fmt(yours,2);
+  document.getElementById('p-kpi-stock').textContent=fmt(cap,2);
+  document.getElementById('p-empty').style.display=sold.length?'none':'block';
+  document.getElementById('p-body').innerHTML=sold.map(function(s){
+    var c=partnerCalc(s);
+    var status=s.partner_paid_date
+      ?'<span style="color:var(--green);font-size:0.7rem">Paid '+pDate(s.partner_paid_date)+'</span> <a href="#" style="font-size:0.6rem;color:var(--text2)" onclick="togglePartnerPaid(\''+s.id+'\');return false">undo</a>'
+      :'<button class="btn-outline btn-sm" style="font-size:0.6rem;white-space:nowrap" onclick="togglePartnerPaid(\''+s.id+'\')">Mark paid</button>';
+    return '<tr>'+
+      '<td><div style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold)">'+pEsc(s.brand)+'</div><div style="font-size:0.76rem">'+pEsc(s.model)+'</div><div style="font-size:0.58rem;color:var(--text2)">'+pEsc(pName(s))+'</div></td>'+
+      '<td style="color:var(--text2);font-size:0.72rem">'+pDate(s.sale_date)+'</td>'+
+      '<td>'+fmt(c.sold,2)+'</td><td style="color:var(--text2)">−'+fmt(c.fees,2)+'</td><td>'+fmt(c.base,2)+'</td>'+
+      '<td style="color:'+(c.pool<0?'var(--red)':'var(--text)')+'">'+fmt(c.pool,2)+'</td>'+
+      '<td style="color:var(--green)">'+fmt(c.your,2)+' <span style="color:var(--text2);font-size:0.6rem">('+c.pct+'%)</span></td>'+
+      '<td style="color:var(--gold2);font-weight:600">'+fmt(c.owed,2)+'</td>'+
+      '<td>'+status+'</td>'+
+      '<td style="white-space:nowrap"><button class="btn-outline btn-sm" style="font-size:0.6rem" title="Edit base / split / shared costs" onclick="editPartnerTerms(\''+s.id+'\')">✏️</button> <button class="btn-outline btn-sm" style="font-size:0.6rem" title="Email text for this watch" onclick="buildPartnerEmail([\''+s.id+'\'])">✉</button></td>'+
+      '</tr>';
+  }).join('');
+  document.getElementById('p-stock').innerHTML=stock.length?stock.map(function(w){
+    return '<div style="display:flex;justify-content:space-between;gap:1rem;padding:0.6rem 0.8rem;border-bottom:1px solid var(--border);font-size:0.78rem;cursor:pointer" onclick="editWatch(\''+w.id+'\')"><span>'+pEsc(w.brand)+' '+pEsc(w.model)+' <span style="color:var(--text2)">· '+pEsc(pName(w))+'</span></span><span style="color:var(--text2)">his base '+fmt(w.partner_base||0,2)+' · listed '+(w.listed_price?fmt(w.listed_price):'—')+'</span></div>';
+  }).join(''):'<div style="color:var(--text2);font-size:0.78rem">None.</div>';
+}
+async function togglePartnerPaid(id){
+  var s=soldWatches.find(function(x){return x.id===id;});if(!s)return;
+  var v=s.partner_paid_date?null:new Date().toISOString().split('T')[0];
+  var r=await db.from('sold_inventory').update({partner_paid_date:v}).eq('id',id);
+  if(r.error){showToast('Error: '+r.error.message);return;}
+  s.partner_paid_date=v;renderPartner();showToast(v?'Marked paid.':'Payment cleared.');
+}
+async function editPartnerTerms(id){
+  var s=soldWatches.find(function(x){return x.id===id;});if(!s)return;
+  var b=prompt("Partner's base cost ($):",s.partner_base||0);if(b===null)return;
+  var p=prompt('Your share of profit (%):',s.partner_split==null?50:s.partner_split);if(p===null)return;
+  var x=prompt('Other shared costs ($):',s.partner_extra||0);if(x===null)return;
+  var upd={partner_base:parseFloat(b)||0,partner_split:isNaN(parseFloat(p))?50:parseFloat(p),partner_extra:parseFloat(x)||0};
+  var r=await db.from('sold_inventory').update(upd).eq('id',id);
+  if(r.error){showToast('Error: '+r.error.message);return;}
+  Object.assign(s,upd);renderPartner();renderDashboard();showToast('Updated.');
+}
+function buildPartnerEmail(ids){
+  var who=(document.getElementById('p-filter')||{}).value||'all';
+  var list=soldWatches.filter(function(s){
+    if(!s.is_partner)return false;
+    if(ids)return ids.indexOf(s.id)>=0;
+    return !s.partner_paid_date&&(who==='all'||pName(s)===who);
+  }).sort(function(a,b){return new Date(a.sale_date||0)-new Date(b.sale_date||0);});
+  if(!list.length){showToast('No unpaid partner watches to include.');return;}
+  var L=[],total=0,n=list.length;
+  L.push('I have sold '+n+' of your watch'+(n>1?'es':'')+'.','');
+  list.forEach(function(s,i){
+    var c=partnerCalc(s);total+=c.owed;
+    L.push('#'+(i+1)+' '+[s.brand,s.model,s.ref?'('+s.ref+')':''].filter(Boolean).join(' ')+(s.sale_date?' — sold '+pDate(s.sale_date):''));
+    L.push('Sold for '+fmt(c.sold,2));
+    if(+s.platform_fee>0)L.push('Platform fees: −'+fmt(+s.platform_fee,2));
+    if(+s.payment_fee>0)L.push('Payment fees: −'+fmt(+s.payment_fee,2));
+    if(+s.shipping_out>0)L.push('Shipping out: −'+fmt(+s.shipping_out,2));
+    if(+s.partner_extra>0)L.push('Other shared costs: −'+fmt(+s.partner_extra,2));
+    L.push('Net received: '+fmt(c.net,2));
+    L.push('Your base: '+fmt(c.base,2));
+    if(c.pool>0){
+      L.push('Profit after base: '+fmt(c.pool,2)+' — split '+c.pct+'/'+(100-c.pct)+': I keep '+fmt(c.your,2)+', you get '+fmt(c.pool-c.your,2));
+    }else{
+      L.push('Sold at or below your base ('+fmt(c.pool,2)+') — no profit to split.');
+    }
+    L.push('You are owed '+fmt(c.owed,2)+' on this one','');
+  });
+  L.push('Total for '+n+' watch'+(n>1?'es':'')+': '+fmt(total,2));
+  document.getElementById('p-email-text').value=L.join('\n');
+  document.getElementById('p-email-box').style.display='block';
+  document.getElementById('p-email-box').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function copyPartnerEmail(){
+  var t=document.getElementById('p-email-text');t.select();
+  try{(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){showToast('Copied.');}).catch(function(){document.execCommand('copy');showToast('Copied.');});}
+  catch(e){document.execCommand('copy');showToast('Copied.');}
+}
+// ── END PARTNER STATEMENT ─────────────────────────
 
 // ── TAX REPORT ────────────────────────────────────
 function renderTaxReport(){
@@ -3905,13 +4116,16 @@ function renderProfitAnalysis(){
   // ── KPI Cards ──
   // For consignment: gross = your cut only (not full sale price)
   const totalGross = watches.reduce((s,w)=>{
+    if(w.is_partner){
+      return s + partnerCalc(w).your + (+w.platform_fee||0)+(+w.payment_fee||0)+(+w.shipping_out||0)+(+w.partner_extra||0);
+    }
     if(w.is_consignment){
       return s + ((+w.sold_price||0)*((+w.consign_pct||0)/100)) + (+w.consign_fee||0);
     }
     return s + (+w.sold_price||0);
   }, 0);
   const totalCOGS = watches.reduce((s,w)=>s+soldCostBasis(w),0);
-  const totalFees  = watches.reduce((s,w)=>s+(+w.platform_fee||0)+(+w.payment_fee||0)+(+w.shipping_out||0),0);
+  const totalFees  = watches.reduce((s,w)=>s+(+w.platform_fee||0)+(+w.payment_fee||0)+(+w.shipping_out||0)+(w.is_partner?(+w.partner_extra||0):0),0);
   const totalNet   = watches.reduce((s,w)=>s+soldNetProfit(w),0);
   const avgNet     = watches.length ? totalNet/watches.length : 0;
   const avgROI     = watches.length ? watches.reduce((s,w)=>s+soldROI(w),0)/watches.length : 0;
@@ -7859,6 +8073,41 @@ function fillConsignFields(w) {
   calcConsignPayout();
 }
 // ══════════════════════════════════════════════════════════════════════
+//  PARTNER SPLIT HELPERS
+function dealTypeVal(){var e=document.getElementById('f-deal-type');return e?e.value:'owned';}
+function setDealType(v){
+  var cb=document.getElementById('f-is-consignment');if(cb)cb.checked=(v==='consignment');
+  toggleConsignFields(v==='consignment');
+  var pf=document.getElementById('partner-fields');if(pf)pf.style.display=(v==='partner')?'block':'none';
+  if(v==='partner'){
+    var sp=document.getElementById('f-partner-split');if(sp&&sp.value==='')sp.value=50;
+    var nm=document.getElementById('f-partner-name');
+    if(nm&&!nm.value){try{nm.value=localStorage.getItem('dt_last_partner')||'';}catch(e){}}
+  }
+  try{updateSellPnL();}catch(e){}
+}
+function fillPartnerFields(w){
+  var set=function(id,v){var e=document.getElementById(id);if(e)e.value=(v==null?'':v);};
+  set('f-partner-name',w.partner_name);
+  set('f-partner-base',w.partner_base);
+  set('f-partner-split',w.partner_split==null?'':w.partner_split);
+  set('f-partner-extra',w.partner_extra||'');
+  var t=w.is_partner?'partner':(w.is_consignment?'consignment':'owned');
+  set('f-deal-type',t);
+  setDealType(t);
+}
+function resetPartnerFields(){
+  ['f-partner-name','f-partner-base','f-partner-split','f-partner-extra'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  var d=document.getElementById('f-deal-type');if(d)d.value='owned';
+  var pf=document.getElementById('partner-fields');if(pf)pf.style.display='none';
+}
+function partnerFormVals(){
+  var v=function(id){return (document.getElementById(id)||{value:''}).value;};
+  var sp=parseFloat(v('f-partner-split'));
+  return {partner_name:v('f-partner-name').trim(),partner_base:parseFloat(v('f-partner-base'))||0,
+          partner_split:isNaN(sp)?50:sp,partner_extra:parseFloat(v('f-partner-extra'))||0};
+}
+//  END PARTNER HELPERS
 //  END CONSIGNMENT HELPERS
 // ══════════════════════════════════════════════════════════════════════
 
