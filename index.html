@@ -1310,6 +1310,7 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
           <div class="card-sub">Shown on invoices when you enable payment options</div>
           <div class="form-grid" style="margin-top:1.25rem">
             <div class="form-group"><label class="form-label">Zelle (phone or email)</label><input class="form-input" id="sp-zelle" placeholder="(555) 000-0000"></div>
+            <div class="form-group"><label class="form-label">Zelle Registered Name</label><input class="form-input" id="sp-zelle-name" placeholder="e.g. NXT Enterprises LLC"><div style="font-size:0.62rem;color:var(--text2);margin-top:0.3rem">The name a buyer sees when they enter your Zelle email/phone. Printed under your Zelle info on invoices.</div></div>
             <div class="form-group"><label class="form-label">Apple Pay (phone)</label><input class="form-input" id="sp-applepay" placeholder="(555) 000-0000"></div>
             <div class="form-group full"><label class="form-label">Wire / Bank Info</label><textarea class="form-textarea" id="sp-wire" placeholder="Bank name, routing, account number..." style="height:80px"></textarea></div>
           </div>
@@ -2532,8 +2533,9 @@ function renderSold(){
       <td>
         <button class="btn-outline btn-sm" style="white-space:nowrap;font-size:0.6rem" onclick="event.stopPropagation();openSoldEditModal('${s.id}')">✏️ Edit</button>
         <button class="btn-outline btn-sm" style="white-space:nowrap;font-size:0.6rem;margin-top:0.2rem" onclick="event.stopPropagation();unsellWatch('${s.id}')" title="Move back to inventory">↩ Unsell</button>
+        <button class="btn-outline btn-sm" style="white-space:nowrap;font-size:0.6rem;margin-top:0.2rem" onclick="event.stopPropagation();editSoldDeal('${s.id}')" title="Set or edit partner / consignment terms">🤝 Deal</button>
       </td>
-    </tr>`;
+    </tr>`+soldDealStrip(s);
   }).join('');
 }
 
@@ -3068,7 +3070,7 @@ function buildInvoiceHTML(inv){
       ${showPay?`<div class="inv-payment-box">
         <h4>Payment Instructions</h4>
         <p>
-          ${inv.show_zelle?`Zelle: ${userProfile.zelle||'(add in Settings)'}<br>`:''}
+          ${inv.show_zelle?`Zelle: ${userProfile.zelle||'(add in Settings)'}<br>${userProfile.zelle_name?`<span style="font-size:0.92em">Name on Zelle: <strong>${escHtml(userProfile.zelle_name)}</strong></span><br>`:''}`:''}
           ${inv.show_applepay?`Apple Pay: ${userProfile.applepay||'(add in Settings)'}<br>`:''}
           ${inv.show_wire&&userProfile.wire_info?`<br><strong>Wire / Bank Info</strong><br>${userProfile.wire_info.replace(/\n/g,'<br>')}`:inv.show_wire?'Wire info: (add in Settings)':''}
         </p>
@@ -3928,13 +3930,14 @@ async function togglePartnerPaid(id){
 }
 async function editPartnerTerms(id){
   var s=soldWatches.find(function(x){return x.id===id;});if(!s)return;
+  var nm=prompt('Partner name:',s.partner_name||'');if(nm===null)return;
   var b=prompt("Partner's base cost ($):",s.partner_base||0);if(b===null)return;
   var p=prompt('Your share of profit (%):',s.partner_split==null?50:s.partner_split);if(p===null)return;
   var x=prompt('Other shared costs ($):',s.partner_extra||0);if(x===null)return;
-  var upd={partner_base:parseFloat(b)||0,partner_split:isNaN(parseFloat(p))?50:parseFloat(p),partner_extra:parseFloat(x)||0};
+  var upd={partner_name:nm.trim()||null,partner_base:parseFloat(b)||0,partner_split:isNaN(parseFloat(p))?50:parseFloat(p),partner_extra:parseFloat(x)||0};
   var r=await db.from('sold_inventory').update(upd).eq('id',id);
   if(r.error){showToast('Error: '+r.error.message);return;}
-  Object.assign(s,upd);renderPartner();renderDashboard();showToast('Updated.');
+  Object.assign(s,upd);renderPartner();refreshAll();showToast('Updated.');
 }
 function buildPartnerEmail(ids){
   var who=(document.getElementById('p-filter')||{}).value||'all';
@@ -3974,6 +3977,62 @@ function copyPartnerEmail(){
   catch(e){document.execCommand('copy');showToast('Copied.');}
 }
 // ── END PARTNER STATEMENT ─────────────────────────
+
+
+// ── SOLD HISTORY: DEAL DETAIL STRIP + DEAL EDITOR ──
+function soldDealStrip(s){
+  var cell=function(l,v,c){return '<div style="min-width:88px"><div style="font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text2)">'+l+'</div><div style="font-size:0.82rem;font-weight:600;'+(c?'color:'+c+';':'')+'">'+v+'</div></div>';};
+  var wrap=function(title,color,cells){return '<tr class="deal-strip"><td colspan="11" style="background:rgba(0,0,0,0.14);border-left:3px solid '+color+';padding:0.6rem 0.9rem"><div style="font-size:0.55rem;letter-spacing:0.15em;text-transform:uppercase;color:'+color+';font-weight:700;margin-bottom:0.45rem">'+title+'</div><div style="display:flex;flex-wrap:wrap;gap:1.4rem">'+cells+'</div></td></tr>';};
+  if(s.is_partner){
+    var c=partnerCalc(s),nm=pEsc(pName(s)),his=100-c.pct;
+    return wrap('Partner split · '+nm,'#4fb39a',
+      cell('Sold for',fmt(c.sold,2))+
+      cell('Platform + payment fees','−'+fmt((+s.platform_fee||0)+(+s.payment_fee||0),2))+
+      cell('Shipping out','−'+fmt(+s.shipping_out||0,2))+
+      cell('Other shared costs','−'+fmt(+s.partner_extra||0,2))+
+      cell('Net received',fmt(c.net,2))+
+      cell(nm+"'s base",fmt(c.base,2))+
+      cell('Profit pool',fmt(c.pool,2),c.pool<0?'var(--red)':'')+
+      cell('Split (you / him)',c.pct+' / '+his)+
+      cell('Your share',fmt(c.your,2),'var(--green)')+
+      cell(nm+' owed',fmt(c.owed,2),'var(--gold2)')+
+      cell('Status',s.partner_paid_date?'Paid '+pDate(s.partner_paid_date):'<span style="color:var(--red)">Unpaid</span>'));
+  }
+  if(s.is_consignment){
+    var sold=+s.sold_price||0,pct=+s.consign_pct||0,fee=+s.consign_fee||0,cut=sold*pct/100+fee;
+    var fees=(+s.platform_fee||0)+(+s.payment_fee||0)+(+s.shipping_out||0);
+    return wrap('Consignment · '+pEsc(s.consign_owner||'Owner'),'#c28a5b',
+      cell('Sold for',fmt(sold,2))+cell('Your cut %',pct+'%')+cell('Flat fee',fmt(fee,2))+
+      cell('Your cut',fmt(cut,2),'var(--green)')+cell('Fees you paid','−'+fmt(fees,2))+
+      cell('Your net',fmt(cut-fees,2),'var(--green)')+
+      cell((pEsc(s.consign_owner||'Owner'))+' gets',fmt(sold-cut,2),'var(--gold2)'));
+  }
+  return '';
+}
+async function editSoldDeal(id){
+  var s=soldWatches.find(function(x){return x.id===id;});if(!s)return;
+  if(s.is_partner){editPartnerTerms(id);return;}
+  var t=prompt('Deal type for this sold watch?\nP = Partner split\nC = Consignment\nO = Owned (my own watch)',s.is_consignment?'C':'P');
+  if(t===null)return;t=t.trim().toUpperCase();
+  var upd=null;
+  if(t==='P'){
+    var nm=prompt('Partner name:','');if(nm===null)return;
+    var b=prompt("Partner's base cost ($):",'');if(b===null)return;
+    var p=prompt('Your share of profit (%):','50');if(p===null)return;
+    var x=prompt('Other shared costs ($):','0');if(x===null)return;
+    upd={is_partner:true,partner_name:nm.trim()||null,partner_base:parseFloat(b)||0,partner_split:isNaN(parseFloat(p))?50:parseFloat(p),partner_extra:parseFloat(x)||0,is_consignment:false};
+  }else if(t==='C'){
+    var o=prompt('Owner name:',s.consign_owner||'');if(o===null)return;
+    var cp=prompt('Your cut (%):',s.consign_pct||'');if(cp===null)return;
+    var cf=prompt('Flat fee ($):',s.consign_fee||'0');if(cf===null)return;
+    upd={is_consignment:true,consign_owner:o.trim()||null,consign_pct:parseFloat(cp)||0,consign_fee:parseFloat(cf)||0,is_partner:false};
+  }else if(t==='O'){
+    upd={is_partner:false,is_consignment:false};
+  }else return;
+  var r=await db.from('sold_inventory').update(upd).eq('id',id);
+  if(r.error){showToast('Error: '+r.error.message);return;}
+  Object.assign(s,upd);refreshAll();showToast('Deal updated.');
+}
 
 // ── TAX REPORT ────────────────────────────────────
 function renderTaxReport(){
@@ -5975,14 +6034,26 @@ function printStrategySheet() {
     const stageName = ['Just Acquired','Paid – Shipping','In Hand – Service','Photography','Listed','Offer Accepted','Authentication','Awaiting Payment','Shipped to Buyer','Closed'][w.stage_index || 0] || '—';
     const platforms = Array.isArray(w.platform) ? w.platform.join(', ') : (w.platform || '—');
 
+    var dealLine='', costCell='$'+Number(cb).toLocaleString();
+    var lp=+w.listed_price||0;
+    if(w.is_partner){
+      var pcs=partnerCalc({sold_price:lp,partner_base:w.partner_base,partner_split:w.partner_split,partner_extra:w.partner_extra});
+      dealLine='<div class="deal-tag partner">PARTNER · '+escHtml(w.partner_name||'Partner')+' · base $'+Number(w.partner_base||0).toLocaleString()+' · split '+pcs.pct+'/'+(100-pcs.pct)+(lp?' · at list (before fees): you ≈ $'+Math.round(pcs.your).toLocaleString()+', he ≈ $'+Math.round(pcs.owed).toLocaleString():'')+'</div>';
+      costCell='$'+Number(w.partner_base||0).toLocaleString()+'<div class="cost-note">his base</div>';
+    } else if(w.is_consignment){
+      var cc=lp*(+w.consign_pct||0)/100+(+w.consign_fee||0);
+      dealLine='<div class="deal-tag consign">CONSIGNMENT · '+escHtml(w.consign_owner||'Owner')+' · your cut '+(w.consign_pct||0)+'%'+(+w.consign_fee?' + $'+Number(w.consign_fee).toLocaleString():'')+(lp?' · at list: you ≈ $'+Math.round(cc).toLocaleString()+', owner ≈ $'+Math.round(lp-cc).toLocaleString():'')+'</div>';
+      costCell='—<div class="cost-note">consigned</div>';
+    }
     return `<tr>
       <td class="watch-col">
         <div class="watch-brand">${escHtml(w.brand||'')} ${w.year?'· '+w.year:''}</div>
         <div class="watch-model">${escHtml(w.model||'')}</div>
         <div class="watch-sub">${[w.ref, w.condition, w.case_size?(w.case_size+'mm'):''].filter(Boolean).join(' · ')}</div>
         <div class="watch-sub" style="margin-top:2px">${escHtml(platforms)}</div>
+        ${dealLine}
       </td>
-      <td class="num-col">$${Number(cb).toLocaleString()}</td>
+      <td class="num-col">${costCell}</td>
       <td class="num-col">${listed}</td>
       <td class="num-col">${days}</td>
       <td class="stage-col">${escHtml(stageName)}</td>
@@ -5990,8 +6061,12 @@ function printStrategySheet() {
     </tr>`;
   }).join('');
 
-  const totalCost = inventory.reduce((s, w) => s + costBasis(w), 0);
-  const totalListed = inventory.reduce((s, w) => s + (+w.listed_price||0), 0);
+  const ownedInv = inventory.filter(w => !w.is_partner && !w.is_consignment);
+  const sharedInv = inventory.filter(w => w.is_partner || w.is_consignment);
+  const totalCost = ownedInv.reduce((s, w) => s + costBasis(w), 0);
+  const totalListed = ownedInv.reduce((s, w) => s + (+w.listed_price||0), 0);
+  const sharedListed = sharedInv.reduce((s, w) => s + (+w.listed_price||0), 0);
+  const nPartner = inventory.filter(w => w.is_partner).length, nCons = inventory.filter(w => w.is_consignment).length;
 
   const html = `<!DOCTYPE html>
 <html>
@@ -6016,6 +6091,9 @@ function printStrategySheet() {
     .num-col { width: 9%; text-align: right; font-weight: 600; font-size: 10px; }
     .stage-col { width: 12%; font-size: 8px; color: #444; }
     .notes-col { width: 30%; border-left: 1px solid #ccc; }
+    .deal-tag { display:inline-block; margin-top:3px; padding:1px 5px; font-size:7.5px; font-weight:700; letter-spacing:0.03em; color:#fff; }
+    .deal-tag.partner { background:#2f8f7a; } .deal-tag.consign { background:#8B5E3C; }
+    .cost-note { font-size:7px; font-weight:400; color:#888; }
     .notes-label { font-size: 7px; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; }
     .notes-lines { }
     .notes-line { border-bottom: 1px solid #ddd; height: 14px; margin-bottom: 2px; }
@@ -6036,7 +6114,9 @@ function printStrategySheet() {
     <span>Total Cost Basis: <strong>$${Number(totalCost).toLocaleString()}</strong></span>
     <span>Total Listed: <strong>${totalListed ? '$'+Number(totalListed).toLocaleString() : '—'}</strong></span>
     <span>Potential Gross Profit: <strong>${totalListed ? '$'+Number(totalListed - totalCost).toLocaleString() : '—'}</strong></span>
+    <span style="color:#888">(owned watches only)</span>
   </div>
+  ${sharedInv.length ? `<div class="totals"><span>Partner watches: <strong>${nPartner}</strong></span><span>Consignment watches: <strong>${nCons}</strong></span><span>Listed value (not yours alone): <strong>$${Number(sharedListed).toLocaleString()}</strong></span></div>` : ''}
 
   <table>
     <thead>
@@ -6378,7 +6458,7 @@ async function saveSoldEdit(){
 // ── USER PROFILE ─────────────────────────────────
 let userProfile={
   biz_name:'',owner_name:'',phone:'',contact_email:'',address:'',
-  website:'',zelle:'',applepay:'',wire_info:'',inv_notes:'',
+  website:'',zelle:'',zelle_name:'',applepay:'',wire_info:'',inv_notes:'',
   profile_complete:false
 };
 
@@ -6408,6 +6488,7 @@ async function saveProfile(){
     address:document.getElementById('sp-address').value.trim(),
     website:document.getElementById('sp-website').value.trim(),
     zelle:document.getElementById('sp-zelle').value.trim(),
+    zelle_name:(document.getElementById('sp-zelle-name')||{value:''}).value.trim(),
     applepay:document.getElementById('sp-applepay').value.trim(),
     wire_info:document.getElementById('sp-wire').value.trim(),
     inv_notes:document.getElementById('sp-inv-notes').value.trim(),
@@ -6432,6 +6513,7 @@ function populateSettingsPage(){
   document.getElementById('sp-address').value=userProfile.address||'';
   document.getElementById('sp-website').value=userProfile.website||'';
   document.getElementById('sp-zelle').value=userProfile.zelle||'';
+  var _zn=document.getElementById('sp-zelle-name');if(_zn)_zn.value=userProfile.zelle_name||'';
   document.getElementById('sp-applepay').value=userProfile.applepay||'';
   document.getElementById('sp-wire').value=userProfile.wire_info||'';
   document.getElementById('sp-inv-notes').value=userProfile.inv_notes||'';
