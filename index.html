@@ -667,6 +667,7 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);ove
     <div class="nav-item" onclick="showPage('goals')"><span class="nav-icon">🎯</span>Goals</div>
     <div class="nav-item" onclick="showPage('collection')"><span class="nav-icon">👑</span>Collection</div>
     <div class="nav-item" onclick="showPage('locker')"><span class="nav-icon">&#128247;</span>Photo Locker</div>
+    <div class="nav-item" onclick="showPage('labels')"><span class="nav-icon">&#127991;</span>Label Fixer</div>
     <div class="nav-item" onclick="showPage('wishlist')"><span class="nav-icon">⭐</span>Want List</div>
     <div class="nav-item" onclick="showPage('consignment')"><span class="nav-icon">🤝</span>Consignment</div>
     <div class="nav-item" onclick="showPage('partner')"><span class="nav-icon">🧾</span>Partner Statement</div>
@@ -1218,6 +1219,66 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
       <div style="font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2);margin:2rem 0 0.75rem">Partner watches still in inventory</div>
       <div id="p-stock"></div>
     </div>
+    <!-- LABEL FIXER PAGE -->
+    <div class="page" id="page-labels" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">Label <span>Fixer</span></div><div class="page-subtitle">Crop, rotate and resize any shipping label PDF to fit your half-page laser label</div></div>
+      </div>
+      <div id="lf-drop" style="border:2px dashed var(--border);padding:1.5rem;text-align:center;margin-bottom:1.25rem">
+        <div style="font-size:0.85rem;margin-bottom:0.6rem">Drop a label PDF here, or</div>
+        <input type="file" id="lf-file" accept="application/pdf,.pdf" onchange="lfLoadFile(this.files[0]);this.value=''" style="display:none">
+        <button class="btn-gold" onclick="document.getElementById('lf-file').click()">Choose PDF</button>
+        <div style="font-size:0.7rem;color:var(--text2);margin-top:0.6rem">FedEx, UPS, USPS, Pirate Ship, FedEx Office — anything that comes as a PDF. Nothing is uploaded; it all happens in your browser.</div>
+        <div id="lf-status" style="font-size:0.75rem;color:var(--red);margin-top:0.5rem"></div>
+      </div>
+      <div id="lf-work" style="display:none">
+        <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.75rem">File: <strong id="lf-name"></strong></div>
+        <div id="lf-pagebar" style="display:none;align-items:center;gap:0.5rem;margin-bottom:0.75rem;font-size:0.78rem">
+          Page <button class="btn-outline btn-sm" onclick="lfPage(-1)">‹</button><input id="lf-page-in" class="form-input" style="width:60px" type="number" min="1" value="1" onchange="lfPage(0)"><button class="btn-outline btn-sm" onclick="lfPage(1)">›</button> <span id="lf-page-of"></span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem;align-items:start">
+          <div>
+            <div class="card-title" style="margin-bottom:0.4rem">1 · Pick the label</div>
+            <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.5rem">Drag a box around just the label. Or use the buttons.</div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.6rem">
+              <button class="btn-outline btn-sm" onclick="lfAutoFind()">✨ Auto-find label</button>
+              <button class="btn-outline btn-sm" onclick="lfTrimCurrent()">Trim whitespace</button>
+              <button class="btn-outline btn-sm" onclick="lfWhole()">Whole page</button>
+              <button class="btn-outline btn-sm" onclick="lfFullPage()">Full sheet (no trim)</button>
+            </div>
+            <div style="overflow:auto;max-width:100%;border:1px solid var(--border);background:#888;padding:6px">
+              <div id="lf-src-wrap" style="position:relative;overflow:hidden;touch-action:none;cursor:crosshair;margin:0 auto">
+                <canvas id="lf-src" style="display:block"></canvas>
+                <div id="lf-sel" style="display:none;position:absolute;border:2px dashed #d4af5a;box-shadow:0 0 0 9999px rgba(0,0,0,0.45);pointer-events:none"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card-title" style="margin-bottom:0.4rem">2 · Place it on the sheet</div>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:0.6rem 0.9rem;align-items:center;font-size:0.75rem;margin-bottom:0.75rem">
+              <span>Rotate</span>
+              <span style="display:flex;gap:0.4rem"><button class="btn-outline btn-sm" onclick="lfRot(-90)">↺ 90°</button><button class="btn-outline btn-sm" onclick="lfRot(90)">↻ 90°</button><button class="btn-outline btn-sm" onclick="lfRot(180)">180°</button></span>
+              <span>Size</span>
+              <span style="display:flex;gap:0.4rem;align-items:center"><input id="lf-pct" type="range" min="30" max="200" value="100" oninput="lfSetPct(this.value)" style="flex:1"><input id="lf-pct-n" class="form-input" type="number" min="30" max="200" value="100" style="width:68px" onchange="lfSetPct(this.value)">%<button class="btn-outline btn-sm" onclick="lfSetPct(100)">100</button><button class="btn-outline btn-sm" onclick="lfFit()">Fit half</button></span>
+              <span>Half of sheet</span>
+              <span><select class="form-input" id="lf-half" onchange="lfSetHalf(this.value)" style="width:auto"><option value="top">Top half</option><option value="bottom">Bottom half</option></select></span>
+              <span>Position</span>
+              <span><select class="form-input" id="lf-pos" onchange="lfSetPos(this.value)" style="width:auto"><option value="sample">Match my FedEx sample</option><option value="center">Center in the half</option></select></span>
+              <span>Nudge</span>
+              <span style="display:flex;gap:0.3rem;flex-wrap:wrap"><button class="btn-outline btn-sm" onclick="lfNudge(-0.05,0)">←</button><button class="btn-outline btn-sm" onclick="lfNudge(0.05,0)">→</button><button class="btn-outline btn-sm" onclick="lfNudge(0,-0.05)">↑</button><button class="btn-outline btn-sm" onclick="lfNudge(0,0.05)">↓</button><button class="btn-outline btn-sm" onclick="lfResetPos()">Reset</button><span style="color:var(--text2)">0.05 in per click</span></span>
+            </div>
+            <label style="font-size:0.72rem;display:flex;gap:0.4rem;align-items:center;margin-bottom:0.5rem"><input type="checkbox" checked onchange="lfGuides(this.checked)"> Show guides (red = middle of sheet, green = 0.25 in safe area — not printed)</label>
+            <div id="lf-info" style="font-size:0.78rem;margin-bottom:0.5rem;min-height:1.2em"></div>
+            <div style="overflow:auto;max-width:100%;border:1px solid var(--border);background:#888;padding:6px"><canvas id="lf-out" style="display:block;margin:0 auto;background:#fff"></canvas></div>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
+              <button class="btn-gold" onclick="lfPrint()">🖨 Open to print</button>
+              <button class="btn-outline" onclick="lfDownload()">⬇ Download PDF</button>
+            </div>
+            <div style="font-size:0.68rem;color:var(--text2);margin-top:0.5rem;line-height:1.6">Print at <strong>Actual size / 100%</strong>, not "Fit to page", and on a portrait letter sheet. The label stays sharp (vector) so barcodes scan.</div>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- MY STOREFRONT PAGE -->
     <div class="page" id="page-storefront" style="display:none">
       <div class="page-header">
@@ -1523,6 +1584,7 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
   <div class="more-item" onclick="closeMore();showPage('tax')"><span class="more-icon">📋</span>Tax Report</div>
   <div class="more-item" onclick="closeMore();showPage('collection')"><span class="more-icon">⌚</span>My Collection</div>
   <div class="more-item" onclick="closeMore();showPage('locker')"><span class="more-icon">📸</span>Photo Locker</div>
+  <div class="more-item" onclick="closeMore();showPage('labels')"><span class="more-icon">🏷️</span>Label Fixer</div>
   <div class="more-item" onclick="closeMore();showPage('help')"><span class="more-icon">❓</span>Help &amp; Setup</div>
   <div class="more-item" onclick="closeMore();showPage('settings')"><span class="more-icon">⚙️</span>Settings</div>
   <div class="more-item" id="more-admin" style="display:none" onclick="closeMore();showPage('admin')"><span class="more-icon">🔑</span>Admin</div>
@@ -2399,6 +2461,7 @@ function showPage(name){
   if(name==='help'){showHelp(currentHelpArticle);}
   if(name==='storefront')initStorefrontPage();
   if(name==='locker')initLockerPage();
+  if(name==='labels')initLabelFixer();
 }
 
 // ── HELPERS ───────────────────────────────────────
@@ -4033,6 +4096,239 @@ async function editSoldDeal(id){
   if(r.error){showToast('Error: '+r.error.message);return;}
   Object.assign(s,upd);refreshAll();showToast('Deal updated.');
 }
+
+// ── LABEL FIXER CORE (pure; needs PDFLib global) ──
+var LF_REF={longIn:5.94,shortIn:3.94,cxIn:5.04,cyIn:2.44}; // measured from the FedEx laser-label sample
+function lfNativeFromDisplay(r,nw,nh,dx,dyTop){
+  if(r===90)return{x:dyTop,y:dx};
+  if(r===180)return{x:nw-dx,y:dyTop};
+  if(r===270)return{x:nw-dyTop,y:nh-dx};
+  return{x:dx,y:nh-dyTop};
+}
+// st: {r,nw,nh,mbx,mby,crop:{x,y,w,h}(display pts, top-left), userRot,pct,half:'top'|'bottom',pos:'sample'|'center',dxIn,dyIn}
+function lfCompute(st){
+  var c=st.crop;
+  var p1=lfNativeFromDisplay(st.r,st.nw,st.nh,c.x,c.y), p2=lfNativeFromDisplay(st.r,st.nw,st.nh,c.x+c.w,c.y+c.h);
+  var left=Math.min(p1.x,p2.x),right=Math.max(p1.x,p2.x),bottom=Math.min(p1.y,p2.y),top=Math.max(p1.y,p2.y);
+  var w=right-left,h=top-bottom;
+  var R=((st.r+st.userRot)%360+360)%360;
+  var phi=-R*Math.PI/180, cs=Math.round(Math.cos(phi)), sn=Math.round(Math.sin(phi));
+  var sBase=(LF_REF.longIn*72)/Math.max(c.w,c.h), s=sBase*st.pct/100;
+  var a=s*cs,b=s*sn,cc=-s*sn,d=s*cs;
+  var pts=[[0,0],[w,0],[0,h],[w,h]].map(function(q){return[a*q[0]+cc*q[1],b*q[0]+d*q[1]];});
+  var minX=Math.min.apply(null,pts.map(function(q){return q[0];})),maxX=Math.max.apply(null,pts.map(function(q){return q[0];}));
+  var minY=Math.min.apply(null,pts.map(function(q){return q[1];})),maxY=Math.max.apply(null,pts.map(function(q){return q[1];}));
+  var W=maxX-minX,H=maxY-minY;
+  var off=st.half==='bottom'?396:0;
+  var cx=(st.pos==='sample'?LF_REF.cxIn*72:306)+st.dxIn*72;
+  var cy=(st.pos==='sample'?LF_REF.cyIn*72:198)+off+st.dyIn*72;
+  var leftPt=cx-W/2, topPt=cy-H/2;
+  var e=leftPt-minX, f=(792-(topPt+H))-minY;
+  return{native:{left:left+st.mbx,bottom:bottom+st.mby,right:right+st.mbx,top:top+st.mby},w:w,h:h,m:[a,b,cc,d,e,f],box:{left:leftPt,top:topPt,W:W,H:H},half:{top:off,bottom:off+396}};
+}
+async function lfBuildPdf(srcDoc,pageIndex,st){
+  var L=PDFLib, comp=lfCompute(st);
+  var out=await L.PDFDocument.create();
+  var emb=await out.embedPage(srcDoc.getPage(pageIndex),comp.native);
+  var pg=out.addPage([612,792]);
+  pg.pushOperators(L.pushGraphicsState(),L.concatTransformationMatrix(comp.m[0],comp.m[1],comp.m[2],comp.m[3],comp.m[4],comp.m[5]));
+  pg.drawPage(emb,{x:0,y:0,width:comp.w,height:comp.h});
+  pg.pushOperators(L.popGraphicsState());
+  return {bytes:await out.save(),comp:comp};
+}
+
+// ── LABEL FIXER UI ────────────────────────────────
+var lf={ready:false,bytes:null,doc:null,pdfjs:null,page:0,np:1,r:0,nw:612,nh:792,mbx:0,mby:0,dw:612,dh:792,
+  crop:null,userRot:0,rotTouched:false,pct:100,half:'top',pos:'sample',dxIn:0,dyIn:0,guides:true,srcScale:0.85,prevScale:0.8,
+  outBytes:null,seq:0,timer:null,srcTask:null,prevTask:null,drag:null};
+var _lfLibs={};
+function lfLoadScript(src){
+  if(_lfLibs[src])return _lfLibs[src];
+  _lfLibs[src]=new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){delete _lfLibs[src];rej(new Error('Could not load '+src));};document.head.appendChild(s);});
+  return _lfLibs[src];
+}
+async function lfEnsureLibs(){
+  if(window.PDFLib&&window.pdfjsLib)return;
+  await Promise.all([
+    lfLoadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'),
+    lfLoadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js')]);
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+function initLabelFixer(){
+  var z=document.getElementById('lf-drop');
+  if(z&&!z.dataset.bound){
+    z.dataset.bound='1';
+    ['dragover','dragenter'].forEach(function(e){z.addEventListener(e,function(ev){ev.preventDefault();z.style.borderColor='var(--gold)';});});
+    ['dragleave','drop'].forEach(function(e){z.addEventListener(e,function(ev){ev.preventDefault();z.style.borderColor='var(--border)';});});
+    z.addEventListener('drop',function(ev){var f=ev.dataTransfer.files&&ev.dataTransfer.files[0];if(f)lfLoadFile(f);});
+    var box=document.getElementById('lf-src-wrap');
+    box.addEventListener('pointerdown',lfPtrDown);box.addEventListener('pointermove',lfPtrMove);
+    box.addEventListener('pointerup',lfPtrUp);box.addEventListener('pointercancel',lfPtrUp);
+  }
+}
+async function lfLoadFile(file){
+  if(!file)return;
+  if(!/pdf$/i.test(file.type)&&!/\.pdf$/i.test(file.name)){showToast('Please choose a PDF file.');return;}
+  var st=document.getElementById('lf-status');st.textContent='Loading…';
+  try{
+    await lfEnsureLibs();
+    lf.bytes=new Uint8Array(await file.arrayBuffer());
+    lf.doc=await PDFLib.PDFDocument.load(lf.bytes,{ignoreEncryption:true});
+    lf.pdfjs=await pdfjsLib.getDocument({data:lf.bytes.slice()}).promise;
+    lf.np=lf.doc.getPageCount();lf.page=0;
+    document.getElementById('lf-name').textContent=file.name;
+    document.getElementById('lf-pagebar').style.display=lf.np>1?'flex':'none';
+    document.getElementById('lf-page-of').textContent='of '+lf.np;
+    document.getElementById('lf-page-in').value=1;
+    document.getElementById('lf-work').style.display='block';
+    st.textContent='';
+    await lfPageChanged();
+  }catch(e){console.error(e);st.textContent='Could not read that PDF: '+(e.message||e);}
+}
+async function lfPageChanged(){
+  var p=lf.doc.getPage(lf.page),mb=p.getMediaBox();
+  lf.r=((p.getRotation().angle%360)+360)%360;lf.nw=mb.width;lf.nh=mb.height;lf.mbx=mb.x;lf.mby=mb.y;
+  lf.dw=(lf.r%180===0)?lf.nw:lf.nh;lf.dh=(lf.r%180===0)?lf.nh:lf.nw;
+  lf.rotTouched=false;
+  await lfRenderSource();
+  lfAutoFind();
+}
+function lfPage(d){var n=Math.min(lf.np,Math.max(1,(parseInt(document.getElementById('lf-page-in').value)||1)+d));document.getElementById('lf-page-in').value=n;lf.page=n-1;lfPageChanged();}
+async function lfRenderSource(){
+  var pg=await lf.pdfjs.getPage(lf.page+1);
+  var vp=pg.getViewport({scale:lf.srcScale});
+  var cv=document.getElementById('lf-src');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+  var wrap=document.getElementById('lf-src-wrap');wrap.style.width=cv.width+'px';wrap.style.height=cv.height+'px';
+  if(lf.srcTask){try{lf.srcTask.cancel();}catch(e){}}
+  var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  lf.srcTask=pg.render({canvasContext:ctx,viewport:vp});
+  try{await lf.srcTask.promise;}catch(e){}
+}
+// ----- crop selection -----
+function lfPtrDown(ev){
+  if(!lf.doc)return;var b=document.getElementById('lf-src-wrap').getBoundingClientRect();
+  lf.drag={x0:ev.clientX-b.left,y0:ev.clientY-b.top};ev.currentTarget.setPointerCapture(ev.pointerId);ev.preventDefault();
+}
+function lfPtrMove(ev){
+  if(!lf.drag)return;var b=document.getElementById('lf-src-wrap').getBoundingClientRect();
+  var x1=Math.max(0,Math.min(b.width,ev.clientX-b.left)),y1=Math.max(0,Math.min(b.height,ev.clientY-b.top));
+  var x0=Math.max(0,Math.min(b.width,lf.drag.x0)),y0=Math.max(0,Math.min(b.height,lf.drag.y0));
+  lf.drag.rect={x:Math.min(x0,x1),y:Math.min(y0,y1),w:Math.abs(x1-x0),h:Math.abs(y1-y0)};
+  lfDrawSel(lf.drag.rect);
+}
+function lfPtrUp(){
+  if(!lf.drag)return;var r=lf.drag.rect;lf.drag=null;
+  if(r&&r.w>12&&r.h>12){lfSetCrop({x:r.x/lf.srcScale,y:r.y/lf.srcScale,w:r.w/lf.srcScale,h:r.h/lf.srcScale});}
+  else lfDrawSel(lf.crop?lfCropPx():null);
+}
+function lfCropPx(){var c=lf.crop,s=lf.srcScale;return{x:c.x*s,y:c.y*s,w:c.w*s,h:c.h*s};}
+function lfDrawSel(r){
+  var d=document.getElementById('lf-sel');if(!r){d.style.display='none';return;}
+  d.style.display='block';d.style.left=r.x+'px';d.style.top=r.y+'px';d.style.width=r.w+'px';d.style.height=r.h+'px';
+}
+function lfSetCrop(c){
+  lf.crop={x:Math.max(0,c.x),y:Math.max(0,c.y),w:Math.min(c.w,lf.dw),h:Math.min(c.h,lf.dh)};
+  lfDrawSel(lfCropPx());
+  if(!lf.rotTouched)lf.userRot=lf.crop.w<lf.crop.h?90:0;
+  lfSchedule(true);
+}
+// ink bounding box within a display-space rect (points), via the source canvas
+function lfInk(rect,cols){
+  var cv=document.getElementById('lf-src'),ctx=cv.getContext('2d'),s=lf.srcScale;
+  var x=Math.max(0,Math.floor(rect.x*s)),y=Math.max(0,Math.floor(rect.y*s));
+  var w=Math.min(cv.width-x,Math.ceil(rect.w*s)),h=Math.min(cv.height-y,Math.ceil(rect.h*s));
+  if(w<2||h<2)return null;
+  var d=ctx.getImageData(x,y,w,h).data,colInk=new Array(w).fill(0),rowInk=new Array(h).fill(0);
+  for(var j=0;j<h;j++)for(var i=0;i<w;i++){var k=(j*w+i)*4;if(d[k]<200||d[k+1]<200||d[k+2]<200){colInk[i]++;rowInk[j]++;}}
+  return{x:x,y:y,w:w,h:h,colInk:colInk,rowInk:rowInk};
+}
+function lfTrim(rect){
+  var m=lfInk(rect);if(!m)return rect;
+  var x0=m.colInk.findIndex(function(v){return v>0;}),y0=m.rowInk.findIndex(function(v){return v>0;});
+  if(x0<0||y0<0)return rect;
+  var x1=m.w-1-m.colInk.slice().reverse().findIndex(function(v){return v>0;}),y1=m.h-1-m.rowInk.slice().reverse().findIndex(function(v){return v>0;});
+  var s=lf.srcScale,pad=4;
+  return{x:(m.x+x0)/s-pad,y:(m.y+y0)/s-pad,w:(x1-x0+1)/s+pad*2,h:(y1-y0+1)/s+pad*2};
+}
+// find the label: split the page into column groups separated by white gaps, keep the group with the most ink, trim
+function lfAutoFind(){
+  var m=lfInk({x:0,y:0,w:lf.dw,h:lf.dh});if(!m){lfSetCrop({x:0,y:0,w:lf.dw,h:lf.dh});return;}
+  var gap=Math.round(0.5*72*lf.srcScale),groups=[],start=-1,blank=0;
+  for(var i=0;i<m.w;i++){
+    if(m.colInk[i]>0){if(start<0)start=i;blank=0;}
+    else if(start>=0){blank++;if(blank>=gap){groups.push([start,i-blank]);start=-1;blank=0;}}
+  }
+  if(start>=0)groups.push([start,m.w-1-blank]);
+  if(!groups.length){lfSetCrop({x:0,y:0,w:lf.dw,h:lf.dh});return;}
+  var best=null,bi=-1;
+  groups.forEach(function(g){var ink=0;for(var i=g[0];i<=g[1];i++)ink+=m.colInk[i];if(ink>bi){bi=ink;best=g;}});
+  var s=lf.srcScale;
+  lfSetCrop(lfTrim({x:(m.x+best[0])/s,y:0,w:(best[1]-best[0]+1)/s,h:lf.dh}));
+}
+function lfWhole(){lfSetCrop(lfTrim({x:0,y:0,w:lf.dw,h:lf.dh}));}
+function lfTrimCurrent(){if(lf.crop)lfSetCrop(lfTrim(lf.crop));}
+function lfFullPage(){lfSetCrop({x:0,y:0,w:lf.dw,h:lf.dh});}
+// ----- placement controls -----
+function lfRot(d){lf.userRot=((lf.userRot+d)%360+360)%360;lf.rotTouched=true;lfSchedule(false);}
+function lfSetPct(v){lf.pct=Math.max(30,Math.min(200,parseFloat(v)||100));document.getElementById('lf-pct').value=lf.pct;document.getElementById('lf-pct-n').value=lf.pct;lfSchedule(false);}
+function lfNudge(dx,dy){lf.dxIn=Math.round((lf.dxIn+dx)*100)/100;lf.dyIn=Math.round((lf.dyIn+dy)*100)/100;lfSchedule(false);}
+function lfResetPos(){lf.dxIn=0;lf.dyIn=0;lfSchedule(false);}
+function lfSetHalf(h){lf.half=h;lfSchedule(false);}
+function lfSetPos(p){lf.pos=p;lf.dxIn=0;lf.dyIn=0;lfSchedule(false);}
+function lfGuides(v){lf.guides=v;lfSchedule(false);}
+function lfFit(){
+  // largest size that fits the half page with a 0.25in margin, centered
+  lf.pos='center';lf.dxIn=0;lf.dyIn=0;document.getElementById('lf-pos').value='center';
+  var c=lf.crop;if(!c)return;
+  var landscape=(((lf.userRot%180)===0)?c.w>=c.h:c.h>=c.w);
+  var cw=Math.max(c.w,c.h),ch=Math.min(c.w,c.h);
+  var availW=612-36,availH=396-36;
+  var s=Math.min(availW/cw,availH/ch);
+  var sBase=(LF_REF.longIn*72)/Math.max(c.w,c.h);
+  lfSetPct(Math.floor(s/sBase*100));
+}
+function lfSchedule(){clearTimeout(lf.timer);lf.timer=setTimeout(lfRebuild,60);}
+function lfState(){return{r:lf.r,nw:lf.nw,nh:lf.nh,mbx:lf.mbx,mby:lf.mby,crop:lf.crop,userRot:lf.userRot,pct:lf.pct,half:lf.half,pos:lf.pos,dxIn:lf.dxIn,dyIn:lf.dyIn};}
+async function lfRebuild(){
+  if(!lf.doc||!lf.crop)return;
+  var my=++lf.seq;
+  try{
+    var res=await lfBuildPdf(lf.doc,lf.page,lfState());
+    if(my!==lf.seq)return;
+    lf.outBytes=res.bytes;
+    var pj=await pdfjsLib.getDocument({data:res.bytes.slice()}).promise;
+    var pg=await pj.getPage(1),vp=pg.getViewport({scale:lf.prevScale});
+    if(my!==lf.seq)return;
+    var cv=document.getElementById('lf-out');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    if(lf.prevTask){try{lf.prevTask.cancel();}catch(e){}}
+    lf.prevTask=pg.render({canvasContext:ctx,viewport:vp});
+    try{await lf.prevTask.promise;}catch(e){return;}
+    var s=lf.prevScale,cmp=res.comp,bx=cmp.box;
+    if(lf.guides){
+      ctx.save();ctx.setLineDash([6,4]);ctx.lineWidth=1;
+      ctx.strokeStyle='#c0392b';ctx.beginPath();ctx.moveTo(0,396*s);ctx.lineTo(612*s,396*s);ctx.stroke();
+      var hy=cmp.half.top*s;ctx.strokeStyle='#2f8f7a';ctx.strokeRect(18*s,hy+18*s,(612-36)*s,(396-36)*s);
+      ctx.restore();
+    }
+    var inside=bx.left>=0&&bx.left+bx.W<=612&&bx.top>=cmp.half.top&&bx.top+bx.H<=cmp.half.bottom;
+    var info=document.getElementById('lf-info');
+    info.innerHTML='Label prints at <strong>'+(bx.W/72).toFixed(2)+' × '+(bx.H/72).toFixed(2)+' in</strong>'+(inside?' · <span style="color:var(--green)">fits inside the '+lf.half+' half</span>':' · <span style="color:var(--red)">extends past the '+lf.half+' half — shrink or nudge it</span>');
+  }catch(e){console.error(e);document.getElementById('lf-info').textContent='Error: '+(e.message||e);}
+}
+function lfOutName(){var n=(document.getElementById('lf-name').textContent||'label').replace(/\.pdf$/i,'');return n.replace(/[^A-Za-z0-9 ._-]/g,'')+' - fixed.pdf';}
+function lfDownload(){
+  if(!lf.outBytes){showToast('Load a label first.');return;}
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lf.outBytes],{type:'application/pdf'}));a.download=lfOutName();document.body.appendChild(a);a.click();a.remove();
+}
+function lfPrint(){
+  if(!lf.outBytes){showToast('Load a label first.');return;}
+  var url=URL.createObjectURL(new Blob([lf.outBytes],{type:'application/pdf'}));
+  var w=window.open(url,'_blank');
+  if(!w){showToast('Allow popups, or use Download PDF.');return;}
+  showToast('In the PDF viewer, print at Actual size / 100% (not "Fit").',6000);
+}
+// ── END LABEL FIXER UI ────────────────────────────
 
 // ── TAX REPORT ────────────────────────────────────
 function renderTaxReport(){
