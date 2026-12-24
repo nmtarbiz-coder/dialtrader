@@ -1515,6 +1515,7 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
               </div>
               <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
                 <div id="locker-storage-info" style="font-size:0.68rem;color:var(--text2);letter-spacing:0.05em"></div>
+                <button class="btn-outline" id="locker-refresh-btn" onclick="lockerRefresh()" title="Pull in photos uploaded from your phone">&#8635; Refresh</button>
                 <button class="btn-gold" onclick="openNewFolderModal()">+ New Folder</button>
               </div>
             </div>
@@ -8035,6 +8036,32 @@ function renderLockerFolders() {
       + '</div></div>';
   }).join('');
 }
+
+var _lockerRefreshing=false;
+async function lockerRefresh(silent) {
+  if (_lockerRefreshing) return;
+  _lockerRefreshing = true;
+  var btn = document.getElementById('locker-refresh-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '&#8635; Refreshing…'; }
+  try {
+    var openName = lockerCurrentFolder ? lockerCurrentFolder.name : null;
+    await loadLockerFolders();
+    if (openName) {
+      var f = null;
+      for (var i=0; i<lockerFolders.length; i++) { if (lockerFolders[i].name === openName) { f = lockerFolders[i]; break; } }
+      if (f) { lockerCurrentFolder = f; renderLockerPhotos(); } else { closeLockerFolder(); }
+    }
+    renderLockerFolders();
+    if (!silent) showToast('Photo Locker refreshed.');
+  } catch(e) { if (!silent) showToast('Could not refresh. Try again.'); }
+  if (btn) { btn.disabled = false; btn.innerHTML = '&#8635; Refresh'; }
+  _lockerRefreshing = false;
+}
+// also refresh when you come back to the app/tab while the locker is open
+document.addEventListener('visibilitychange', function() {
+  var pg = document.getElementById('page-locker');
+  if (!document.hidden && pg && pg.offsetParent !== null) lockerRefresh(true);
+});
 
 function openLockerFolder(folderName) {
   lockerCurrentFolder = null;
