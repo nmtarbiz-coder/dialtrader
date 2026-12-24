@@ -433,7 +433,7 @@ body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);ove
 .tax-year-title{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:400;}
 .tax-year-net{font-family:'Playfair Display',serif;font-size:1.5rem;}
 .tax-year-net.pos{color:#7fca9f;}.tax-year-net.neg{color:#e8897a;}
-.tax-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);}
+.tax-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--border);}
 .tax-summary-cell{background:var(--surface);padding:1rem 1.5rem;}
 .tax-summary-label{font-size:0.6rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text2);margin-bottom:0.35rem;font-weight:600;}
 .tax-summary-val{font-family:'Playfair Display',serif;font-size:1.3rem;}
@@ -1677,7 +1677,8 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
             <label class="form-label">Deal Stage</label>
             <div class="stage-selector" id="f-stage-selector"></div>
           </div>
-          <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="f-notes" placeholder="Additional notes..."></textarea></div>
+          <div class="form-group full"><label class="form-label">Notes <span style="color:var(--text2);font-weight:400">(private — never shown on the website)</span></label><textarea class="form-textarea" id="f-notes" placeholder="Additional notes..."></textarea></div>
+          <div class="form-group full"><label class="form-label">Website Notes <span style="color:#4fb39a;font-weight:600">(PUBLIC — shown on tollivertime.com)</span></label><textarea class="form-textarea" id="f-web-notes" maxlength="600" placeholder="e.g. Currently in service, available again mid-January. Recently serviced. Full set with original receipt."></textarea></div>
           <!-- HIDE FROM WEBSITE -->
           <div class="form-group full" style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem">
             <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);font-weight:600">
@@ -1808,6 +1809,7 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
         <div class="form-grid">
           <div class="form-group"><label class="form-label">Sale Date</label><input class="form-input" id="f-sale-date" type="date"></div>
           <div class="form-group"><label class="form-label">Sold Price ($) *</label><input class="form-input" id="f-sold-price" type="number" placeholder="0.00" oninput="updateSellPnL()"></div>
+          <div class="form-group"><label class="form-label">Paid By</label><select class="form-input" id="f-payment-method"><option value="">— not recorded —</option><option>Cash</option><option>Zelle</option><option>Wire / Bank Transfer</option><option>Check</option><option>Credit Card</option><option>PayPal</option><option>Venmo / Cash App</option><option>Platform Payout</option><option>Trade</option><option>Other</option></select></div>
           <div class="form-group"><label class="form-label">Platform Fee ($)</label><input class="form-input" id="f-platform-fee" type="number" placeholder="0.00" oninput="updateSellPnL()"></div>
           <div class="form-group"><label class="form-label">Payment Fee ($)</label><input class="form-input" id="f-payment-fee" type="number" placeholder="0.00" oninput="updateSellPnL()"></div>
           <div class="form-group"><label class="form-label">Shipping Out ($)</label><input class="form-input" id="f-shipping-out" type="number" placeholder="0.00" oninput="updateSellPnL()"></div>
@@ -2123,6 +2125,7 @@ Rules: dates YYYY-MM-DD, numbers no symbols, empty cell = empty comma, first row
       <div class="modal-tab-panel active" id="tab-se-basics">
         <div class="form-grid">
           <div class="form-group"><label class="form-label">Sale Date</label><input class="form-input" id="se-sale-date" type="date"></div>
+          <div class="form-group"><label class="form-label">Paid By</label><select class="form-input" id="se-payment-method"><option value="">— not recorded —</option><option>Cash</option><option>Zelle</option><option>Wire / Bank Transfer</option><option>Check</option><option>Credit Card</option><option>PayPal</option><option>Venmo / Cash App</option><option>Platform Payout</option><option>Trade</option><option>Other</option></select></div>
           <div class="form-group"><label class="form-label">Sold Price ($)</label><input class="form-input" id="se-sold-price" type="number"></div>
           <div class="form-group"><label class="form-label">Platform Fee ($)</label><input class="form-input" id="se-platform-fee" type="number"></div>
           <div class="form-group"><label class="form-label">Payment Fee ($)</label><input class="form-input" id="se-payment-fee" type="number"></div>
@@ -2588,7 +2591,7 @@ function renderSold(){
       <td><div style="font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:0.2rem">${s.brand||''}</div><div style="font-size:0.76rem">${s.model||''}</div>${s.is_partner?'<div style="font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;color:#4fb39a;margin-top:0.2rem">Partner split · owed '+fmt(partnerCalc(s).owed,2)+'</div>':''}</td>
       <td style="color:var(--text2);font-size:0.7rem">${[s.ref,s.serial?'SN:'+s.serial:''].filter(Boolean).join(' · ')||'—'}</td>
       <td>${fmt(soldCostBasis(s))}</td><td>${fmt(s.sold_price)}</td>
-      <td style="font-size:0.68rem;color:var(--text2)">${Array.isArray(s.platform)?s.platform.join(', '):(s.platform||'—')}</td>
+      <td style="font-size:0.68rem;color:var(--text2)">${Array.isArray(s.platform)?s.platform.join(', '):(s.platform||'—')}<div style="margin-top:0.3rem">${paidBySelect(s)}</div></td>
       <td><span class="profit-badge ${p>=0?'pos':'neg'}">${p>=0?'+':''}${fmt(p)}</span></td>
       <td style="color:${r>=0?'var(--green)':'var(--red)'}">${fmtPct(r)}</td>
       <td style="color:var(--text2)">${d!==null?d+'d':'—'}</td>
@@ -3198,6 +3201,8 @@ function editWatch(id){
     // Sell tab — show values whenever they exist regardless of stage
     'f-sold-price':w.sold_price||null,
     'f-sale-date':w.sale_date||null,
+    'f-payment-method':w.payment_method||'',
+    'f-web-notes':w.web_notes||'',
     'f-platform-fee':w.platform_fee||null,
     'f-payment-fee':w.payment_fee||null,
     'f-shipping-out':w.shipping_out||null,
@@ -3225,8 +3230,8 @@ function editWatch(id){
   initAdDrafts(w);
 }
 function clearWatchForm(){
-  ['f-brand','f-model','f-ref','f-serial','f-year','f-purchase-date','f-purchase-price','f-tax','f-shipping-in','f-other-fees','f-listed-price','f-msrp','f-notes','f-case-size','f-dial-color','f-bezel-color','f-bracelet-color','f-buy-name','f-buy-phone','f-buy-email','f-buy-location','f-sell-name','f-sell-phone','f-sell-email','f-sell-location','f-sell-name-sell','f-sell-phone-sell','f-sell-email-sell','f-sold-price','f-platform-fee','f-payment-fee','f-shipping-out','f-sale-date'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-  ['f-condition','f-box-papers','f-case-material','f-movement','f-bracelet-type','f-contact-link'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['f-brand','f-model','f-ref','f-serial','f-year','f-purchase-date','f-purchase-price','f-tax','f-shipping-in','f-other-fees','f-listed-price','f-msrp','f-notes','f-web-notes','f-case-size','f-dial-color','f-bezel-color','f-bracelet-color','f-buy-name','f-buy-phone','f-buy-email','f-buy-location','f-sell-name','f-sell-phone','f-sell-email','f-sell-location','f-sell-name-sell','f-sell-phone-sell','f-sell-email-sell','f-sold-price','f-platform-fee','f-payment-fee','f-shipping-out','f-sale-date'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['f-condition','f-box-papers','f-case-material','f-movement','f-bracelet-type','f-contact-link','f-payment-method'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   clearPlatforms('f-platform-checks');clearPlatforms('f-sale-platform-checks');
   document.querySelectorAll('.color-chip').forEach(c=>c.classList.remove('selected'));
   document.getElementById('sell-pnl').textContent='Enter sold price above to see projected profit.';
@@ -3326,6 +3331,8 @@ function getFormData(){
     platform:getPlatforms('f-platform-checks'),
     stageIndex:getSelectedStage(),
     notes:g('f-notes').value.trim(),
+    webNotes:(g('f-web-notes')||{value:''}).value.trim(),
+    paymentMethod:(g('f-payment-method')||{value:''}).value||null,
     contactId:g('f-contact-link').value||null,
     caseSize:g('f-case-size').value.trim(),caseMaterial:g('f-case-material').value,
     movement:g('f-movement').value,condition:g('f-condition').value,boxPapers:g('f-box-papers').value,
@@ -3377,7 +3384,8 @@ function localToDb(d){
     ...(d.sellName ? {sell_name:d.sellName,sell_phone:d.sellPhone||null,sell_email:d.sellEmail||null,sell_location:d.sellLocation||null} : {}),
     // Sell tab fields — save whenever present so Save Watch always persists them
     ...(d.soldPrice ? {sold_price:d.soldPrice,sale_date:d.saleDate||null,
-      platform_fee:d.platformFee||0,payment_fee:d.paymentFee||0,shipping_out:d.shippingOut||0} : {}),
+      platform_fee:d.platformFee||0,payment_fee:d.paymentFee||0,shipping_out:d.shippingOut||0,payment_method:d.paymentMethod||null} : {}),
+    web_notes:       d.webNotes||null,
     ...(d.sellNameSell ? {sell_name:d.sellNameSell,sell_phone:d.sellPhoneSell||null,sell_email:d.sellEmailSell||null} : {}),
     hide_from_site:  d.hideFromSite||false,
     is_partner:      d.isPartner||false,
@@ -3444,9 +3452,10 @@ async function saveWatch(){
         platform_fee:parseFloat(document.getElementById('f-platform-fee').value)||0,
         payment_fee:parseFloat(document.getElementById('f-payment-fee').value)||0,
         shipping_out:parseFloat(document.getElementById('f-shipping-out').value)||0,
+        payment_method:(document.getElementById('f-payment-method')||{value:''}).value||null,
       }).eq('id',editingId);
       const si=inventory.findIndex(function(w){return w.id===editingId;});
-      if(si!==-1){inventory[si].sold_price=spv;inventory[si].sale_date=sdv;}
+      if(si!==-1){inventory[si].sold_price=spv;inventory[si].sale_date=sdv;inventory[si].payment_method=(document.getElementById('f-payment-method')||{value:''}).value||null;}
     }
     closeModal();
     if(confirm('Stage is "Paid & Done". Move this watch to Sold History now?')){
@@ -3491,6 +3500,7 @@ async function markAsSold(){
     stage_index:5,
     sold_price:soldPrice,
     sale_date:document.getElementById('f-sale-date').value||new Date().toISOString().split('T')[0],
+    payment_method:(document.getElementById('f-payment-method')||{value:''}).value||null,
     platform_fee:parseFloat(document.getElementById('f-platform-fee').value)||0,
     payment_fee:parseFloat(document.getElementById('f-payment-fee').value)||0,
     shipping_out:parseFloat(document.getElementById('f-shipping-out').value)||0,
@@ -3521,6 +3531,7 @@ async function completeSale(watchId){
     sale_date:row.sale_date||new Date().toISOString().split('T')[0],
     purchase_price:row.purchase_price,tax:row.tax,shipping_in:row.shipping_in,other_fees:row.other_fees,
     sold_price:row.sold_price,
+    payment_method:row.payment_method||null,
     platform_fee:row.platform_fee||0,payment_fee:row.payment_fee||0,shipping_out:row.shipping_out||0,
     platform:row.platform,notes:row.notes,condition:row.condition,box_papers:row.box_papers,
     case_size:row.case_size,case_material:row.case_material,movement:row.movement,
@@ -4331,6 +4342,21 @@ function lfPrint(){
 }
 // ── END LABEL FIXER UI ────────────────────────────
 
+
+// ── PAID BY (payment method) ──
+var PAY_METHODS=['Cash','Zelle','Wire / Bank Transfer','Check','Credit Card','PayPal','Venmo / Cash App','Platform Payout','Trade','Other'];
+function paidBySelect(s){
+  var cash=s.payment_method==='Cash';
+  return '<select onclick="event.stopPropagation()" onchange="setSoldPayment(\''+s.id+'\',this.value)" title="How you were paid" style="font-size:0.6rem;padding:0.1rem 0.2rem;background:'+(cash?'rgba(201,168,76,0.25)':'var(--surface2)')+';border:1px solid '+(cash?'var(--gold)':'var(--border)')+';color:'+(cash?'var(--gold2)':'var(--text2)')+';font-weight:'+(cash?'700':'400')+'"><option value="">Paid by…</option>'+
+    PAY_METHODS.map(function(m){return '<option'+(s.payment_method===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select>';
+}
+async function setSoldPayment(id,v){
+  var s=soldWatches.find(function(x){return x.id===id;});if(!s)return;
+  var r=await db.from('sold_inventory').update({payment_method:v||null}).eq('id',id);
+  if(r.error){showToast('Error: '+r.error.message);return;}
+  s.payment_method=v||null;refreshAll();showToast(v?'Marked paid by '+v+'.':'Payment method cleared.');
+}
+
 // ── TAX REPORT ────────────────────────────────────
 function renderTaxReport(){
   if(!soldWatches.length){
@@ -4365,10 +4391,11 @@ function renderTaxReport(){
         <div class="tax-summary-cell"><div class="tax-summary-label">Cost of Goods Sold</div><div class="tax-summary-val">${fmt(totalCOGS)}</div></div>
         <div class="tax-summary-cell"><div class="tax-summary-label">Platform &amp; Sell Fees</div><div class="tax-summary-val">${fmt(totalFees)}</div></div>
         <div class="tax-summary-cell"><div class="tax-summary-label">Net Profit</div><div class="tax-summary-val" style="color:${netProfit>=0?'var(--green)':'var(--red)'}">${fmt(netProfit)}</div></div>
+        <div class="tax-summary-cell"><div class="tax-summary-label">Paid in Cash (${yw.filter(w=>w.payment_method==='Cash').length})</div><div class="tax-summary-val" style="color:var(--gold2)">${fmt(yw.filter(w=>w.payment_method==='Cash').reduce((a,w)=>a+(+w.sold_price||0),0))}</div>${yw.some(w=>!w.payment_method)?`<div style="font-size:0.6rem;color:var(--text2);margin-top:0.2rem">${yw.filter(w=>!w.payment_method).length} sale(s) with no payment method recorded</div>`:''}</div>
       </div>
       <div class="tax-transactions">
         <table>
-          <thead><tr><th>Sale Date</th><th>Purchased</th><th>Watch</th><th>Ref / Serial</th><th>Cost Basis</th><th>Sold Price</th><th>Fees</th><th>Net Profit</th><th>ROI</th><th>Platform</th></tr></thead>
+          <thead><tr><th>Sale Date</th><th>Purchased</th><th>Watch</th><th>Ref / Serial</th><th>Cost Basis</th><th>Sold Price</th><th>Fees</th><th>Net Profit</th><th>ROI</th><th>Platform</th><th>Paid By</th></tr></thead>
           <tbody>
             ${yw.map(s=>{
               const p=soldNetProfit(s),r=soldROI(s);
@@ -4385,6 +4412,7 @@ function renderTaxReport(){
                 <td style="color:${p>=0?'var(--green)':'var(--red)'}"><strong>${p>=0?'+':''}${fmt(p)}</strong></td>
                 <td style="color:${r>=0?'var(--green)':'var(--red)'}">${fmtPct(r)}</td>
                 <td style="font-size:0.68rem;color:var(--text2)">${plat}</td>
+                <td style="font-size:0.7rem;${s.payment_method==='Cash'?'color:var(--gold2);font-weight:700':'color:var(--text2)'}">${s.payment_method||'—'}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -4483,6 +4511,8 @@ function renderProfitAnalysis(){
   const totalCOGS = watches.reduce((s,w)=>s+soldCostBasis(w),0);
   const totalFees  = watches.reduce((s,w)=>s+(+w.platform_fee||0)+(+w.payment_fee||0)+(+w.shipping_out||0)+(w.is_partner?(+w.partner_extra||0):0),0);
   const totalNet   = watches.reduce((s,w)=>s+soldNetProfit(w),0);
+  const cashW = watches.filter(w=>w.payment_method==='Cash');
+  const noPay = watches.filter(w=>!w.payment_method).length;
   const avgNet     = watches.length ? totalNet/watches.length : 0;
   const avgROI     = watches.length ? watches.reduce((s,w)=>s+soldROI(w),0)/watches.length : 0;
   const avgDays    = (()=>{
@@ -4512,6 +4542,7 @@ function renderProfitAnalysis(){
     {label:'Avg ROI',             val:fmtPct(avgROI),  val_color:avgROI>=0?'var(--green)':'var(--red)'},
     {label:'Avg Days Held',       val:avgDays!=null?Math.round(avgDays)+'d':'—', sub:'purchase → sale'},
     {label:'Watches Sold',        val:watches.length,  sub:''},
+    {label:'Paid in Cash',        val:fmt(cashW.reduce((a,w)=>a+(+w.sold_price||0),0)), sub:cashW.length+' sale'+(cashW.length===1?'':'s')+' · '+fmt(cashW.reduce((a,w)=>a+soldNetProfit(w),0))+' profit'+(noPay?' · '+noPay+' not recorded':''), val_color:'var(--gold2)'},
     {label:'Best Single Watch',   val:bestWatch?`${bestWatch.brand} ${bestWatch.model}`:'—', val_small:bestWatch?fmt(soldNetProfit(bestWatch)):'', val_color:'var(--green)'},
   ].map(k=>`<div style="background:var(--surface);border:1px solid var(--border);padding:0.75rem 1rem">
     <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text2);margin-bottom:0.3rem">${k.label}</div>
@@ -6661,6 +6692,7 @@ function openSoldEditModal(id){
   };
   Object.entries(fields).forEach(([fid,val])=>{const el=document.getElementById(fid);if(el)el.value=val||'';});
   document.getElementById('se-condition').value=s.condition||'';
+  var _pm=document.getElementById('se-payment-method');if(_pm)_pm.value=s.payment_method||'';
   document.getElementById('se-box-papers').value=s.box_papers||'';
   setPlatforms('se-platform-checks',s.platform||[]);
   switchSoldTab('se-basics');
@@ -6724,6 +6756,7 @@ async function saveSoldEdit(){
 
   const row={
     sale_date:g('se-sale-date')||null,
+    payment_method:g('se-payment-method')||null,
     sold_price:parseFloat(g('se-sold-price'))||0,
     platform_fee:parseFloat(g('se-platform-fee'))||0,
     payment_fee:parseFloat(g('se-payment-fee'))||0,
